@@ -5,7 +5,7 @@ Use new accounts for the church, not the school's: Supabase, GitHub and Cloudfla
 ## 1. The database (Supabase)
 
 1. Sign up at supabase.com and create a new project called `gods-city-church`. Choose a European region, which is near Ghana. Save the database password somewhere safe.
-2. Open **SQL Editor**, then a new query. Paste everything in `database/001_setup.sql` and press **Run**. It must say "Success".
+2. Open **SQL Editor**, then a new query. Paste everything in `database/001_setup.sql` and press **Run**. It must say "Success". Then do the same with `database/002_service_offerings.sql`, and then `database/004_account_choices.sql`. There is no file 003 to run, because 004 replaced it.
 3. In **Authentication**, open the **Email** sign-in provider and turn off **Confirm email**. Supabase's own email service only writes to your project's team, so other people would never get the message. Nobody gets in without your approval, so this is safe.
 4. In the project's settings, find the project's address (URL) and the **publishable** key. You need both in step 2.
 
@@ -30,7 +30,7 @@ Use new accounts for the church, not the school's: Supabase, GitHub and Cloudfla
    ```sql
    select make_administrator('your-email@example.com');
    ```
-3. Sign out and sign in again. You now see every page. Everyone else who signs up waits under **Accounts** until you or the General Overseer approves them.
+3. Sign out and sign in again. You now see every page. Everyone else who signs up waits under **Accounts** until you approve them.
 4. Your first branch is called Headquarters. Rename it under **Branches**, then **Settings**, and press **Create a branch** for each of the others.
 
 ## 5. Backups, and keeping the database awake
@@ -50,5 +50,6 @@ A free Supabase project goes to sleep after a week without use, and has no backu
 ## Before you put in real names
 
 - For each branch, open **Members' forms**. Print the code for the notice board or send the link on WhatsApp, so members fill in their own profiles. You can also bring in an Excel list under **Members**.
+- Open **What accounts can do** and choose what each kind of account can see and enter.
 - Give each branch's Church Administrator and attendance recorder time to sign up, and approve them for the right branch.
 - If a branch already has money in hand, record it once in that branch, under Tithes and giving as "Other income" with the name "Opening balance". Do the same for the welfare fund as a contribution.

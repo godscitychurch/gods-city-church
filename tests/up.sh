@@ -15,7 +15,7 @@ grant usage on schema auth, public to anon, authenticated; grant execute on func
 alter default privileges in schema public grant all on tables to anon, authenticated;
 alter default privileges in schema public grant all on functions to anon, authenticated;
 SQL
-$P -f "$HERE/../database/001_setup.sql" || exit 1
+for f in "$HERE"/../database/0*.sql; do $P -f "$f" || exit 1; done
 if [ -x "$PGRST" ]; then
   [ -f /tmp/gcrest.pid ] && kill $(cat /tmp/gcrest.pid) 2>/dev/null; sleep 1
   printf 'db-uri="postgres://authenticator@localhost:5490/postgres"\ndb-schemas="public"\ndb-anon-role="anon"\ndb-max-rows=1000\nserver-port=3990\njwt-secret="%s"\n' "$(printf 'x%.0s' {1..40})" >/tmp/gcrest.conf

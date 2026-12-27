@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '@api'
 import logo from './assets/logo.png'
-import { CHURCH, ROLES, knowBranches } from './words.js'
+import { CHURCH, ROLES, knowBranches, mayDo } from './words.js'
 import { Problem } from './ui.jsx'
 import { Setup, SignIn, NewPassword, Waiting } from './pages/SignIn.jsx'
 import Home from './pages/Home.jsx'
@@ -10,27 +10,31 @@ import Attendance from './pages/Attendance.jsx'
 import Money from './pages/Money.jsx'
 import Reports from './pages/Reports.jsx'
 import Posts from './pages/Posts.jsx'
+import Access from './pages/Access.jsx'
 import { Accounts, Activity, MyAccount } from './pages/Admin.jsx'
 import { Branches, BranchSettings } from './pages/Branches.jsx'
 import { Forms, Join } from './pages/Forms.jsx'
 
-const anyone = () => true, leader = me => ['admin', 'overseer'].includes(me.role), manager = me => leader(me) || me.role === 'church_admin'
+const anyone = () => true, leader = me => ['admin', 'overseer'].includes(me.role), admin = me => me.role === 'admin', may = (area, level) => me => mayDo(me, area, level)
+// The last part says who gets the page. The Administrator decides it under "What accounts can do", and the database has the same rules.
 const PAGES = {
   home: ['Home', Home, anyone],
-  attendance: ['Attendance', Attendance, anyone],
-  members: ['Members', Members, manager],
-  forms: ['Members’ forms', Forms, manager],
-  giving: ['Tithes and giving', p => <Money key="giving" book="giving" {...p} />, manager],
-  welfare: ['Welfare', p => <Money key="welfare" book="welfare" {...p} />, manager],
-  expenses: ['Expenses', p => <Money key="expenses" book="expenses" {...p} />, manager],
-  reports: ['Financial report', Reports, manager],
+  attendance: ['Attendance', Attendance, may('attendance')],
+  members: ['Members', Members, may('members')],
+  forms: ['Members’ forms', Forms, may('forms', 2)],
+  giving: ['Tithes and giving', p => <Money key="giving" book="giving" {...p} />, may('giving')],
+  welfare: ['Welfare', p => <Money key="welfare" book="welfare" {...p} />, may('welfare')],
+  expenses: ['Expenses', p => <Money key="expenses" book="expenses" {...p} />, may('expenses')],
+  reports: ['Financial report', Reports, may('reports')],
   posts: ['Announcements', Posts, anyone],
   branches: ['Branches', Branches, leader],
-  accounts: ['Accounts', Accounts, leader],
-  activity: ['Activity log', Activity, manager],
-  branch: ['Branch settings', BranchSettings, manager],
+  accounts: ['Accounts', Accounts, may('accounts')],
+  access: ['What accounts can do', Access, admin],
+  activity: ['Activity log', Activity, may('activity')],
+  branch: ['Branch settings', BranchSettings, may('settings', 2)],
   me: ['My account', MyAccount, anyone],
 }
+const menuFor = me => Object.values(PAGES).filter(p => p[2](me)).map(p => p[0])
 const pageNow = () => location.hash.slice(1).split('-')[0] || 'home', joinCode = () => location.hash.match(/^#join-(\w+)$/)?.[1] || ''
 
 export default function App() {
@@ -41,7 +45,7 @@ export default function App() {
     return api.onSession((id, recovery) => { setUser(id); if (recovery) setReset(true) })
   }, [])
   const loadMe = useCallback(async () => {
-    try { setError(''); setMe(await api.myAccess()) } catch (e) { setError(e.message) }
+    try { setError(''); const now = await api.myAccess(); setMe(old => JSON.stringify(old) === JSON.stringify(now) ? old : now) } catch (e) { setError(e.message) }
   }, [])
   useEffect(() => { setMe(null); if (user) loadMe() }, [user, loadMe])
 
@@ -60,12 +64,14 @@ export default function App() {
 function Shell({ me, reloadMe }) {
   const [page, setPage] = useState(pageNow), [open, setOpen] = useState(false), [badge, setBadge] = useState({}), [branches, setBranches] = useState(null), [error, setError] = useState(''), [at, setAt] = useState('')
   useEffect(() => { const f = () => { setPage(pageNow()); setOpen(false); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  // The Administrator may have changed what this account can do, so ask again when a page or the app is opened.
+  useEffect(() => { const f = () => { if (!document.hidden) reloadMe() }; addEventListener('hashchange', f); document.addEventListener('visibilitychange', f); return () => { removeEventListener('hashchange', f); document.removeEventListener('visibilitychange', f) } }, [reloadMe])
   const reloadBranches = useCallback(async () => { try { const list = await api.branches(); knowBranches(list); setError(''); setBranches(list) } catch (e) { setError(e.message) } }, [])
   useEffect(() => { reloadBranches() }, [reloadBranches])
   const all = leader(me), branch = branches?.find(b => b.id === (all ? at : me.branch_id)) || null
   const allowed = Object.entries(PAGES).filter(([, p]) => p[2](me)), current = allowed.find(([k]) => k === page) ?? allowed[0], Page = current[1][1]
   const go = k => { location.hash = k }, choose = (id, k) => { setAt(id); scrollTo(0, 0); if (k) go(k) }
-  useEffect(() => { if (manager(me)) api.dashboard(branch?.id ?? null).then(d => setBadge({ accounts: d?.pending, forms: d?.forms }), () => {}) }, [me, page, branch?.id])
+  useEffect(() => { if (mayDo(me, 'forms', 2) || mayDo(me, 'accounts', 2)) api.dashboard(branch?.id ?? null).then(d => setBadge({ accounts: d?.pending, forms: d?.forms }), () => {}) }, [me, page, branch?.id])
   return <div className="shell">
     <div className="bar"><img src={logo} alt="" /><span>{current[1][0]}<small>{branch ? branch.name : 'All branches'}</small></span><button onClick={() => setOpen(true)} aria-expanded={open}>Menu</button></div>
     {open && <button className="shade" aria-label="Close menu" onClick={() => setOpen(false)} />}
@@ -76,6 +82,6 @@ function Shell({ me, reloadMe }) {
       <div className="who"><b>{me.full_name}</b>{ROLES[me.role]}<br /><button onClick={api.signOut}>Sign out</button></div>
     </aside>
     <main>{!branches ? error ? <><Problem>{error}</Problem><button onClick={reloadBranches}>Try again</button></> : <p className="quiet">Opening…</p>
-      : <Page key={current[0] + (branch?.id || '')} {...{ me, branch, branches, go, reloadMe, reloadBranches }} leader={all} manage={manager(me)} setBranch={choose} />}</main>
+      : <Page key={current[0] + (branch?.id || '')} {...{ me, branch, branches, go, reloadMe, reloadBranches, menuFor }} may={(area, level) => mayDo(me, area, level)} setBranch={choose} />}</main>
   </div>
 }

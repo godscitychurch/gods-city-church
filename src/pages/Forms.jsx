@@ -6,22 +6,22 @@ import { Avatar, Choose, Confirm, Dialog, Empty, Field, Loading, PersonPicker, P
 import { Gate } from './SignIn.jsx'
 import { MARITAL } from './Members.jsx'
 
-// For the Church Administrator and the leaders: share the link, and check what people sent.
-export function Forms({ me, branch, branches, reloadBranches }) {
+// Share the link, and check what people sent.
+export function Forms({ branch, branches, reloadBranches }) {
   const load = useLoad(async () => { const [forms, people, deps] = await Promise.all([api.forms(branch?.id), api.members(branch?.id), api.departments(branch?.id)]); return { forms, people: people.map(p => ({ ...p, name: fullName(p) })), deps } }), [open, setOpen] = useState(null)
   return <><div className="top"><h1>Members’ forms</h1></div><p>Members fill their own profile from a link, with no account. Each form waits here until you add it.</p>
-    {branch ? <Share key={branch.form_code} branch={branch} me={me} reload={reloadBranches} /> : <p className="quiet">Each branch has its own link. Choose a branch at the top of the menu to see it.</p>}
+    {branch ? <Share key={branch.form_code} branch={branch} reload={reloadBranches} /> : <p className="quiet">Each branch has its own link. Choose a branch at the top of the menu to see it.</p>}
     <section className="noprint"><h2>Waiting to be checked</h2>{!load.data ? <Loading load={load} /> : !load.data.forms.length ? <Empty>No forms are waiting.</Empty> : <ul className="rows">{load.data.forms.map(f => <li key={f.id}><span className="person"><Avatar member={f.details} src={f.photo} /><span>{fullName(f.details)}<small>{f.details.phone}, sent {day(f.sent_at)}{!branch && `, ${branchName(branches, f.branch_id)}`}</small></span></span><button onClick={() => setOpen(f)}>Check</button></li>)}</ul>}</section>
     {open && <Check f={open} people={load.data.people.filter(p => p.branch_id === open.branch_id)} deps={load.data.deps} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load.reload() }} />}</>
 }
 
-function Share({ branch, me, reload }) {
-  const link = `${api.demo ? 'https://your-church-app.example/' : location.origin + location.pathname}#join-${branch.form_code}`, [note, setNote] = useState(''), [renew, setRenew] = useState(false), save = useSave(), mine = me.role !== 'overseer'
+function Share({ branch, reload }) {
+  const link = `${api.demo ? 'https://your-church-app.example/' : location.origin + location.pathname}#join-${branch.form_code}`, [note, setNote] = useState(''), [renew, setRenew] = useState(false), save = useSave()
   const qr = useMemo(() => { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createDataURL(6, 12) }, [link])
-  if (!branch.form_open || !branch.active) return <section className="panel"><h2>The form is closed</h2><p>Nobody can send a form for {branch.name} now.</p>{mine && branch.active && <button disabled={save.busy} onClick={() => save.run(async () => { await api.changeBranch(branch.id, { form_open: true }); reload() })}>Open the form</button>}<Problem>{save.error}</Problem></section>
+  if (!branch.form_open || !branch.active) return <section className="panel"><h2>The form is closed</h2><p>Nobody can send a form for {branch.name} now.</p>{branch.active && <button disabled={save.busy} onClick={() => save.run(async () => { await api.changeBranch(branch.id, { form_open: true }); reload() })}>Open the form</button>}<Problem>{save.error}</Problem></section>
   return <section className="panel share"><PrintHead>{branch.name}</PrintHead><img src={qr} alt="QR code for the members’ form" /><div><h2>The form for {branch.name}</h2><p>Print the code for the notice board, or send the link on WhatsApp.</p><p className="linkbox">{link}</p>
     <div className="actions"><button onClick={async () => { try { await navigator.clipboard.writeText(link); setNote('Link copied') } catch { setNote('Press and hold the link to copy it') } }}>Copy the link</button><PrintButton>Print the code</PrintButton><button className="plain" onClick={() => { location.hash = 'join-' + branch.form_code }}>See the form</button><span className="good">{note}</span></div>
-    {mine && <div className="actions"><button className="link" onClick={() => save.run(async () => { await api.changeBranch(branch.id, { form_open: false }); reload() })}>Close the form</button><button className="link" onClick={() => setRenew(true)}>Make a new link</button></div>}<Problem>{save.error}</Problem></div>
+    <div className="actions"><button className="link" onClick={() => save.run(async () => { await api.changeBranch(branch.id, { form_open: false }); reload() })}>Close the form</button><button className="link" onClick={() => setRenew(true)}>Make a new link</button></div><Problem>{save.error}</Problem></div>
     {renew && <Confirm title="Make a new link" yes="Make a new link" onClose={() => setRenew(false)} onYes={async () => { await api.newFormLink(branch.id); reload() }}>The old link and any printed code will stop working.</Confirm>}</section>
 }
 

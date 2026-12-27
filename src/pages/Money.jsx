@@ -11,15 +11,15 @@ const BOOKS = {
 }
 const kindOf = (book, r) => book === 'expenses' ? r.category : book === 'welfare' && r.kind === 'support' ? `Support: ${SUPPORT[r.category]}` : BOOKS[book].names[r.kind]
 
-export default function Money({ book, branch, branches }) {
-  const b = BOOKS[book], at = branch?.id ?? null
+export default function Money({ book, may, branch, branches }) {
+  const change = may(book, 2), undo = may('cancel', 2), b = BOOKS[book], at = branch?.id ?? null
   const [tab, setTab] = useState('list'), [from, setFrom] = useState(monthStart()), [to, setTo] = useState(today()), [kind, setKind] = useState(''), [text, setText] = useState(''), [add, setAdd] = useState(false), [receipt, setReceipt] = useState(null), [cancel, setCancel] = useState(null)
   const people = useLoad(() => api.people(at)), staff = useLoad(api.staffNames), load = useLoad(() => from && to ? api.entries(book, at, from, to) : [], [book, from, to]), balance = useLoad(() => book === 'welfare' ? api.welfareBalance(at) : null, [book])
   const name = r => people.data?.find(p => p.id === r.member_id)?.name || r.person_name || 'No name', by = id => staff.data?.find(s => s.id === id)?.full_name || ''
   const rows = search((load.data || []).map(r => ({ ...r, name: name(r) })), text).filter(r => !kind || (book === 'expenses' ? r.category : r.kind) === kind), live = rows.filter(r => !r.cancelled_at)
   const sum = f => live.filter(f).reduce((a, r) => a + Math.round(r.amount * 100), 0) / 100
   const after = () => { load.reload(); balance.reload() }
-  return <><div className="top"><h1>{b.title}</h1><button onClick={() => setAdd(true)}>{b.add}</button></div>
+  return <><div className="top"><h1>{b.title}</h1>{change && <button onClick={() => setAdd(true)}>{b.add}</button>}</div>
     {b.yearly && <Tabs tabs={{ list: 'All records', year: b.yearTitle }} value={tab} onChange={setTab} />}
     {tab === 'year' ? <Year at={at} source={b.yearly} title={b.yearTitle} place={branch ? branch.name : 'All branches'} /> : <>
       <PrintHead>{branch ? branch.name : 'All branches'}: {b.title}, {day(from)} to {day(to)}</PrintHead>
@@ -29,7 +29,7 @@ export default function Money({ book, branch, branches }) {
         <Field label="Type"><Choose blank="All types" value={kind} onChange={e => setKind(e.target.value)} options={book === 'expenses' ? EXPENSES : b.names} /></Field><Field label="Find"><input value={text} onChange={e => setText(e.target.value)} placeholder="Name" /></Field></div>
       {!load.data ? <Loading load={load} /> : !rows.length ? <Empty>Nothing recorded in these dates.</Empty> : <table className="stack"><thead><tr><th>Name</th><th>For</th><th>Date</th><th>Recorded by</th><th className="n">Amount</th><th className="noprint" /></tr></thead><tbody>
         {rows.map(r => <tr key={r.id} className={r.cancelled_at ? 'off' : ''}><td data-phone="first"><b>{r.name}</b> <small className="quiet">{no(book, r)}</small></td><td>{kindOf(book, r)}{r.for_month && `, ${month(r.for_month)}`}</td><td>{day(r.paid_on)}<small className="quiet"> {METHODS[r.method]}</small></td><td data-phone="hide">{by(r.recorded_by)}</td><td className="n" data-phone="second">{money(r.amount)}</td>
-          <td className="full noprint">{r.cancelled_at ? <small>Cancelled: {r.cancel_reason}</small> : <><button className="link" onClick={() => setReceipt(r)}>{book === 'giving' || r.kind === 'contribution' ? 'Receipt' : 'Voucher'}</button><button className="link" onClick={() => setCancel(r)}>Cancel</button></>}</td></tr>)}</tbody></table>}
+          <td className="full noprint">{r.cancelled_at ? <small>Cancelled: {r.cancel_reason}</small> : <><button className="link" onClick={() => setReceipt(r)}>{book === 'giving' || r.kind === 'contribution' ? 'Receipt' : 'Voucher'}</button>{undo && <button className="link" onClick={() => setCancel(r)}>Cancel</button>}</>}</td></tr>)}</tbody></table>}
       <div className="actions"><PrintButton>Print this list</PrintButton><DownloadButton name={book} rows={() => [['Number', 'Branch', 'Date', 'Name', 'For', 'Month', 'Method', 'Reference', 'Amount', 'Recorded by', 'Note', 'Cancelled'], ...rows.map(r => [no(book, r), branchName(branches, r.branch_id), r.paid_on, r.name, kindOf(book, r), r.for_month ? month(r.for_month) : '', METHODS[r.method], r.reference, r.amount, by(r.recorded_by), r.note, r.cancelled_at ? r.cancel_reason : ''])]} /></div></>}
     {add && <Entry book={book} people={(people.data || []).filter(p => p.status !== 'deceased' || book === 'welfare')} branch={branch} branches={branches} onClose={() => setAdd(false)} onSaved={r => { setAdd(false); after(); setReceipt({ ...r, name: name(r) }) }} />}
     {receipt && <Receipt book={book} r={receipt} place={branches.find(x => x.id === receipt.branch_id)} by={by(receipt.recorded_by)} onClose={() => setReceipt(null)} />}

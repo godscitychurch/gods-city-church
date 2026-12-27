@@ -7,21 +7,22 @@ import { readMembers, TEMPLATE } from '../importMembers.js'
 const BLANK = { first_name: '', surname: '', other_names: '', sex: '', birth_date: '', phone: '', whatsapp: '', address: '', marital_status: '', occupation: '', department_id: '', joined_on: '', water_baptised: false, holy_ghost_baptised: false, status: 'active', emergency_name: '', emergency_phone: '', notes: '' }
 export const MARITAL = { single: 'Single', married: 'Married', widowed: 'Widowed', divorced: 'Divorced' }
 
-export default function Members({ me, manage, branch, branches, go }) {
+export default function Members({ me, may, branch, branches, go }) {
+  const change = may('members', 2)
   const load = useLoad(async () => { const [list, deps] = await Promise.all([api.members(branch?.id), api.departments(branch?.id)]); return { list: list.map(m => ({ ...m, name: fullName(m) })), deps } })
   const [open, setOpen] = useState(null), [edit, setEdit] = useState(null), [imp, setImp] = useState(false), [text, setText] = useState(''), [status, setStatus] = useState('active'), [dep, setDep] = useState(''), [show, setShow] = useState(60)
   if (!load.data) return <><h1>Members</h1><Loading load={load} /></>
   const { list, deps } = load.data, depName = id => deps.find(d => d.id === id)?.name, one = open && list.find(m => m.id === open)
   const editor = edit && <Editor m={edit} deps={deps} branch={branch} branches={branches} onClose={() => setEdit(null)} onSaved={m => { setEdit(null); setOpen(m.id); load.reload() }} />
-  if (one) return <><Profile m={one} me={me} manage={manage} dep={depName(one.department_id)} place={branchName(branches, one.branch_id)} back={() => setOpen(null)} edit={() => setEdit(one)} removed={() => { setOpen(null); load.reload() }} />{editor}</>
+  if (one) return <><Profile m={one} me={me} may={may} dep={depName(one.department_id)} place={branchName(branches, one.branch_id)} back={() => setOpen(null)} edit={() => setEdit(one)} removed={() => { setOpen(null); load.reload() }} />{editor}</>
   const depNames = [...new Set(deps.filter(d => d.active).map(d => d.name))].sort(), found = search(list, text).filter(m => (!status || m.status === status) && (!dep || depName(m.department_id) === dep))
-  return <><div className="top"><h1>Members</h1><div className="actions" style={{ margin: 0 }}><button onClick={() => setEdit(BLANK)}>Add a member</button><button className="plain" onClick={() => go('forms')}>Let members fill a form</button><button className="plain" onClick={() => setImp(true)}>Bring in an Excel list</button></div></div>
+  return <><div className="top"><h1>Members</h1>{change && <div className="actions" style={{ margin: 0 }}><button onClick={() => setEdit(BLANK)}>Add a member</button>{may('forms', 2) && <button className="plain" onClick={() => go('forms')}>Let members fill a form</button>}<button className="plain" onClick={() => setImp(true)}>Bring in an Excel list</button></div>}</div>
     <div className="tools"><Field label="Find"><input value={text} onChange={e => setText(e.target.value)} placeholder="Name, number or phone" /></Field>
       <Field label="Status"><Choose blank="Everyone" options={STATUSES} value={status} onChange={e => setStatus(e.target.value)} /></Field>
       <Field label="Department"><Choose blank="All departments" options={depNames} value={dep} onChange={e => setDep(e.target.value)} /></Field>
       <DownloadButton name="members" rows={() => [['Number', 'Name', 'Branch', 'Sex', 'Date of birth', 'Phone', 'Address', 'Department', 'Joined', 'Status'], ...found.map(m => [memberNo(m), m.name, branchName(branches, m.branch_id), m.sex, m.birth_date, m.phone, m.address, depName(m.department_id), m.joined_on, STATUSES[m.status]])]} /></div>
     <p className="quiet">{found.length} {found.length === 1 ? 'person' : 'people'}</p>
-    {!found.length ? <Empty>{list.length ? 'Nobody matches. Try a shorter name or another status.' : 'No members yet. Add the first one, bring in your Excel list, or let members fill the form themselves.'}</Empty> :
+    {!found.length ? <Empty>{list.length ? 'Nobody matches. Try a shorter name or another status.' : `No members yet.${change ? ' Add the first one, bring in your Excel list, or let members fill the form themselves.' : ''}`}</Empty> :
       <table className="stack"><thead><tr><th>Name</th><th>Phone</th><th>Department</th><th>{branch ? 'Joined' : 'Branch'}</th><th>Status</th></tr></thead><tbody>
         {found.slice(0, show).map(m => <tr key={m.id}><td><button className="person" onClick={() => { setOpen(m.id); scrollTo(0, 0) }}><Avatar member={m} /><span>{m.name}<small className="quiet">{memberNo(m)}</small></span></button></td><td>{m.phone}</td><td data-phone="hide">{depName(m.department_id)}</td><td data-phone="hide">{branch ? day(m.joined_on) : branchName(branches, m.branch_id)}</td><td data-phone="hide"><span className={'tag' + (m.status === 'visitor' ? ' warn' : m.status === 'active' ? '' : ' off')}>{STATUSES[m.status]}</span></td></tr>)}
       </tbody></table>}
@@ -45,20 +46,20 @@ function Editor({ m, deps, branch, branches, onClose, onSaved }) {
     </div><Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>{save.busy ? 'Saving…' : 'Save member'}</button></div></form></Dialog>
 }
 
-function Profile({ m, me, manage, dep, place, back, edit, removed }) {
+function Profile({ m, me, may, dep, place, back, edit, removed }) {
   const pic = useLoad(() => api.photo(m.id), [m.id]), came = useLoad(() => api.memberServices(m.id), [m.id])
   const gave = useLoad(() => api.memberEntries('giving', m.id), [m.id]), welfare = useLoad(() => api.memberEntries('welfare', m.id), [m.id])
   const save = useSave(), [del, setDel] = useState(false)
   const facts = { Sex: m.sex === 'male' ? 'Male' : 'Female', 'Date of birth': day(m.birth_date), Phone: m.phone, WhatsApp: m.whatsapp, Address: m.address, 'Marital status': MARITAL[m.marital_status], Occupation: m.occupation, Department: dep, 'Date joined': day(m.joined_on), 'Baptised in water': m.water_baptised ? 'Yes' : 'No', 'Baptised in the Holy Ghost': m.holy_ghost_baptised ? 'Yes' : 'No', 'Emergency contact': [m.emergency_name, m.emergency_phone].filter(Boolean).join(', '), Notes: m.notes }
   return <><button className="link noprint" onClick={back}>All members</button>
     <div className="profile"><Avatar member={m} size={112} src={pic.data} /><div><h1>{m.name}</h1><p className="quiet">{memberNo(m)}, {place}, {STATUSES[m.status]}</p>
-      {manage && <div className="actions" style={{ margin: 0 }}><button onClick={edit}>Change details</button><label className="upload">{save.busy ? 'Saving…' : pic.data ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" onChange={e => { const file = e.target.files[0]; if (file) save.run(async () => { await api.savePhoto(m.id, await shrink(file)); pic.reload() }) }} /></label></div>}
+      {may('members', 2) && <div className="actions" style={{ margin: 0 }}><button onClick={edit}>Change details</button><label className="upload">{save.busy ? 'Saving…' : pic.data ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" onChange={e => { const file = e.target.files[0]; if (file) save.run(async () => { await api.savePhoto(m.id, await shrink(file)); pic.reload() }) }} /></label></div>}
       <Problem>{save.error}</Problem></div></div>
     <section><dl className="facts">{Object.entries(facts).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></section>
     <div className="two">
-      <section><h2>Services attended</h2>{!came.data ? <Loading load={came} /> : came.data.length ? <ul className="rows">{came.data.slice(0, 8).map((s, i) => <li key={i}><span>{s.title || SERVICES[s.kind]}</span><span>{day(s.service_date)}</span></li>)}</ul> : <p className="quiet">Not marked present yet.</p>}</section>
-      <section><h2>Tithes and giving</h2>{!gave.data ? <Loading load={gave} /> : <MoneyList rows={gave.data} names={GIVING} />}</section>
-      <section><h2>Welfare</h2>{!welfare.data ? <Loading load={welfare} /> : <MoneyList rows={welfare.data} names={WELFARE} />}</section>
+      {may('attendance') && <section><h2>Services attended</h2>{!came.data ? <Loading load={came} /> : came.data.length ? <ul className="rows">{came.data.slice(0, 8).map((s, i) => <li key={i}><span>{s.title || SERVICES[s.kind]}</span><span>{day(s.service_date)}</span></li>)}</ul> : <p className="quiet">Not marked present yet.</p>}</section>}
+      {may('giving') && <section><h2>Tithes and giving</h2>{!gave.data ? <Loading load={gave} /> : <MoneyList rows={gave.data} names={GIVING} />}</section>}
+      {may('welfare') && <section><h2>Welfare</h2>{!welfare.data ? <Loading load={welfare} /> : <MoneyList rows={welfare.data} names={WELFARE} />}</section>}
     </div>
     {me.role === 'admin' && <button className="link noprint" onClick={() => setDel(true)}>Delete this member</button>}
     {del && <Confirm title="Delete member" yes="Delete for good" onClose={() => setDel(false)} onYes={async () => { await api.deleteMember(m.id); removed() }}>{m.name} and their attendance will be removed for good. Use this only for a name added twice. For someone who left, change the status to “Moved away”.</Confirm>}</>

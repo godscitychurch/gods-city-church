@@ -104,6 +104,8 @@ export const memberServices = id => ok(db.from('attendance').select('services(se
 // Money: book is 'giving', 'welfare' or 'expenses'
 export const entries = (book, branch, from, to) => all(() => within(db.from(book).select('*'), branch).gte('paid_on', from).lte('paid_on', to).order('paid_on', { ascending: false }).order('number', { ascending: false }))
 export const addEntry = (book, e) => ok(db.from(book).insert(e).select().single())
+// Offerings taken in services. One service, or every service of a branch.
+export const offerings = (branch, service) => all(() => { const q = within(db.from('giving').select('*').not('service_id', 'is', null), branch); return (service ? q.eq('service_id', service) : q).order('number').order('id') })
 export const cancelEntry = (book, entry, reason) => rpc('cancel_entry', { book, entry, reason })
 export const memberEntries = (book, id) => all(() => db.from(book).select('*').eq('member_id', id).order('paid_on', { ascending: false }).order('number', { ascending: false }))
 export const yearGrid = (source, y, b) => all(() => db.rpc('year_grid', { source, y, b }))
@@ -113,4 +115,7 @@ export const financeSummary = (from_date, to_date, b) => rpc('finance_summary', 
 // Accounts
 export const accounts = () => ok(db.from('profiles').select('*').order('created_at', { ascending: false }))
 export const setAccount = (account, a) => rpc('set_account', { account, new_status: a.status, new_role: a.role, new_branch: a.branch_id || null })
+// What each kind of account can do. Rows of { role, area, level, usual }.
+export const access = () => ok(db.from('role_access').select('role,area,level,usual'))
+export const saveAccess = choices => rpc('set_access', { choices })
 export const activity = branch => ok(within(db.from('activity_log').select('*'), branch).order('id', { ascending: false }).limit(300))

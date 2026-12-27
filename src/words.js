@@ -1,5 +1,24 @@
 export const CHURCH = 'God’s City Ministry International'
 export const ROLES = { admin: 'Administrator', overseer: 'General Overseer', church_admin: 'Church Administrator', attendance: 'Attendance recorder' }
+// What the Administrator can choose for each kind of account. The levels an area can have are the keys of its options.
+const SEE = { 0: 'No access', 1: 'See only', 2: 'See and enter' }, YES = { 0: 'No', 2: 'Yes' }, LOOK = { 0: 'No access', 1: 'See' }
+export const AREAS = {
+  attendance: ['Attendance', 'Start services, tap names and enter visitors.', SEE],
+  offerings: ['Offering after a service', 'The offering box on each service. It needs Attendance.', SEE],
+  members: ['Members', 'Profiles, phone numbers and photos.', SEE],
+  forms: ['Members’ forms', 'Share the form link, and add the people who filled it. It needs Members.', YES],
+  giving: ['Tithes and giving', 'Payments, receipts and tithes by month.', SEE],
+  welfare: ['Welfare', 'Contributions, support given and the fund.', SEE],
+  expenses: ['Expenses', 'What the church has spent.', SEE],
+  cancel: ['Cancel a money record', 'Only records this account can see. The reason is kept.', YES],
+  reports: ['Financial report', 'All money received, spent and left, with the welfare fund.', LOOK],
+  posts: ['Announcements', 'Everyone can read them. Choose who can post and remove them.', { 1: 'Read only', 2: 'Read and post' }],
+  settings: ['Branch settings', 'The address and phone on receipts, and the departments.', YES],
+  accounts: ['Accounts', 'Approve, change or stop Church Administrators and attendance recorders.', { 0: 'No access', 1: 'See only', 2: 'See and approve' }],
+  activity: ['Activity log', 'Who recorded or changed what, with names and amounts.', LOOK],
+}
+export const mayDo = (me, area, level = 1) => me.role === 'admin' || (me.access?.[area] ?? 0) >= level
+
 export const SERVICES = { sunday: 'Sunday service', midweek: 'Midweek service', prayer: 'Prayer meeting', special: 'Special programme' }
 export const GIVING = { tithe: 'Tithe', offering: 'Offering', thanksgiving: 'Thanksgiving', seed: 'Seed', building: 'Building fund', donation: 'Donation', other: 'Other income' }
 export const WELFARE = { contribution: 'Contribution', support: 'Support given' }
