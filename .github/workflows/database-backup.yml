@@ -1,0 +1,44 @@
+name: Database backup and keep-awake
+
+# At 03:00 (Ghana time) every second day. This also stops a free Supabase project from going to sleep.
+on:
+  schedule:
+    - cron: '0 3 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # SUPABASE_DB_URL must be the "Session pooler" address: GitHub cannot use the direct one.
+      - name: Copy the database
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          docker run --rm postgres:17 pg_dump --dbname="${SUPABASE_DB_URL}" --format=custom --no-owner --schema=public --schema=auth > backup/database.dump
+          docker run --rm -v "${PWD}/backup:/b:ro" postgres:17 pg_restore --list /b/database.dump > contents.txt
+          for table in members attendance giving welfare expenses profiles; do
+            grep -q "TABLE DATA public ${table} " contents.txt || { echo "::error::${table} is missing from the backup."; exit 1; }
+          done
+      - name: Lock it with the password
+        env:
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test "${#BACKUP_PASSWORD}" -ge 20 || { echo "::error::BACKUP_PASSWORD must have at least 20 characters."; exit 1; }
+          stamp=$(date -u +%Y-%m-%d)
+          printf '%s' "${BACKUP_PASSWORD}" | gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 --output "backup/church-${stamp}.dump.gpg" backup/database.dump
+          rm backup/database.dump
+          echo "NAME=church-${stamp}" >> "${GITHUB_ENV}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: backup/*.gpg
+          retention-days: 60
+          if-no-files-found: error
