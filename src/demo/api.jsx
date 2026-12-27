@@ -1,0 +1,147 @@
+// Made-up people kept in memory, for the clickable preview only. It is never part of the real app.
+import { useEffect, useState } from 'react'
+import { fullName, iso } from '../words.js'
+
+export const configured = true
+let seed = 7
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, pick = a => a[Math.floor(rnd() * a.length)]
+let next = 1
+const uid = () => 'id' + next++
+const now = new Date(), ago = d => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d)), monthBack = m => iso(new Date(now.getFullYear(), now.getMonth() - m, 1))
+const copy = x => JSON.parse(JSON.stringify(x))
+const DEPS = ['Administration', 'Children’s Ministry', 'Choir', 'Evangelism', 'Finance', 'Media', 'Men’s Fellowship', 'Prayer', 'Protocol', 'Ushering', 'Welfare', 'Women’s Fellowship', 'Youth Ministry']
+const branchRows = [], deps = [], last_ = {}
+const newBranch = (name, code, address, phone, created_at) => { const b = { id: uid(), name, code, address, phone, active: true, form_open: true, form_code: 'demo' + code.toLowerCase(), created_at }; branchRows.push(b); DEPS.forEach(n => deps.push({ id: uid(), branch_id: b.id, name: n, active: true })); return b }
+const [HQ, TEMA, KASOA] = [['Headquarters', 'HQ', 'Accra'], ['Tema Branch', 'TEMA', 'Tema'], ['Kasoa Branch', 'KASOA', 'Kasoa']].map(([n, c, a], i) => newBranch(n, c, 'Sample address, ' + a, '030 555 010' + i, ago(900 - i * 300)).id)
+const count = (b, book) => (last_[b + book] = (last_[b + book] || 0) + 1)
+
+const men = ['Kwame', 'Kofi', 'Yaw', 'Kwabena', 'Kojo', 'Emmanuel', 'Samuel', 'Daniel', 'Isaac', 'Joseph', 'Prince', 'Felix'], women = ['Ama', 'Akosua', 'Abena', 'Efua', 'Adwoa', 'Grace', 'Mercy', 'Comfort', 'Esther', 'Gifty', 'Priscilla', 'Vida', 'Naomi']
+const last = ['Mensah', 'Owusu', 'Boateng', 'Asante', 'Osei', 'Appiah', 'Agyeman', 'Darko', 'Tetteh', 'Quaye', 'Addo', 'Ofori', 'Amoah', 'Sarpong', 'Ansah'], work = ['Trader', 'Teacher', 'Nurse', 'Driver', 'Seamstress', 'Student', 'Electrician', 'Farmer', 'Accountant', 'Pastor']
+const memberRows = [], used = new Set()
+while (memberRows.length < 150) {
+  const branch_id = memberRows.length < 84 ? HQ : memberRows.length < 122 ? TEMA : KASOA
+  const sex = rnd() < .42 ? 'male' : 'female', first_name = pick(sex === 'male' ? men : women), surname = pick(last)
+  if (used.has(first_name + surname)) continue
+  used.add(first_name + surname)
+  const n = memberRows.length, b = n % 17 === 3 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + n % 6) : new Date(2000, Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28))
+  memberRows.push({ id: uid(), branch_id, member_no: count(branch_id, 'members'), first_name, surname, other_names: '', sex, birth_date: iso(new Date(1955 + Math.floor(rnd() * 53), b.getMonth(), b.getDate())), phone: '024 555 ' + String(1000 + n * 37).slice(-4), whatsapp: '', address: pick(['Ashaiman', 'Tema Community 4', 'Madina', 'Lashibi', 'Spintex']), marital_status: pick(['single', 'married', 'married', 'widowed']), occupation: pick(work), department_id: rnd() < .55 ? pick(deps.filter(d => d.branch_id === branch_id)).id : null, joined_on: n % 21 === 5 ? monthBack(0) : ago(200 + Math.floor(rnd() * 3000)), water_baptised: rnd() < .8, holy_ghost_baptised: rnd() < .6, status: n % 19 === 7 ? 'visitor' : n === 40 ? 'moved' : 'active', emergency_name: '', emergency_phone: '', notes: '' })
+}
+const photos = {}, keen = memberRows.map((_, i) => i % 13 === 4 ? .05 : .55 + rnd() * .42), marked = {}, sunday = now.getDay()
+const serviceRows = [HQ, TEMA, KASOA].flatMap(branch_id => Array.from({ length: 12 }, (_, i) => {
+  const id = uid(), mid = i % 4 === 3
+  marked[id] = new Set(memberRows.filter((m, k) => m.branch_id === branch_id && m.status !== 'moved' && rnd() < keen[k] * (mid ? .5 : 1)).map(m => m.id))
+  return { id, branch_id, service_date: ago(mid ? sunday + 7 * (i - Math.floor(i / 4)) - 4 : sunday + 7 * (i - Math.floor(i / 4))), kind: mid ? 'midweek' : 'sunday', title: '', visitors_men: Math.floor(rnd() * 5), visitors_women: Math.floor(rnd() * 7), visitors_children: Math.floor(rnd() * 14), created_at: '' }
+})).filter(s => s.service_date <= iso(now))
+
+const people_ = { admin: ['Administrator', 'admin', null], overseer: ['Rev. Samuel Demo', 'overseer', null], hqadmin: ['Abena Demo', 'church_admin', HQ], temaadmin: ['Isaac Demo', 'church_admin', TEMA], kasoaadmin: ['Mercy Demo', 'church_admin', KASOA], hqcount: ['Kofi Demo', 'attendance', HQ], temacount: ['Esther Demo', 'attendance', TEMA] }
+const profileRows = Object.entries(people_).map(([id, [full_name, role, branch_id]], i) => ({ id, full_name, role, branch_id, phone: '020 555 010' + i, email: id + '@example.org', status: 'approved', requested_role: role, requested_branch_id: branch_id, created_at: ago(60) }))
+profileRows.push({ id: 'new1', full_name: 'Daniel Sample', role: 'attendance', branch_id: null, phone: '020 555 0191', email: 'daniel@example.org', status: 'pending', requested_role: 'attendance', requested_branch_id: KASOA, created_at: ago(1) })
+const formRows = [
+  { id: uid(), branch_id: HQ, sent_at: ago(0), photo: null, details: { surname: 'Sample', first_name: 'Naomi', sex: 'female', phone: '024 555 0193', birth_date: '1996-05-14', marital_status: 'single', occupation: 'Nurse', address: 'Madina', water_baptised: 'true', joined_on: '2024-02-04' } },
+  { id: uid(), branch_id: HQ, sent_at: ago(1), photo: null, details: { surname: memberRows[4].surname, first_name: memberRows[4].first_name, sex: memberRows[4].sex, phone: memberRows[4].phone, birth_date: memberRows[4].birth_date, marital_status: 'married', occupation: 'Trader', address: 'Lashibi', emergency_name: 'Yaw Sample', emergency_phone: '024 555 0194' } },
+  { id: uid(), branch_id: TEMA, sent_at: ago(0), photo: null, details: { surname: 'Sample', first_name: 'Felix', sex: 'male', phone: '024 555 0195', birth_date: '1988-11-02', marital_status: 'married', occupation: 'Driver', address: 'Tema Community 4' } }]
+
+const books = { giving: [], welfare: [], expenses: [] }, logRows = []
+const put = (book, r) => { const row = { id: uid(), number: count(r.branch_id, book), person_name: '', reference: '', note: '', method: 'cash', recorded_by: { [HQ]: 'hqadmin', [TEMA]: 'temaadmin', [KASOA]: 'kasoaadmin' }[r.branch_id], cancelled_at: null, created_at: r.paid_on, ...r }; books[book].push(row); return row }
+const start = now.getMonth() + 1
+for (let back = start; back >= 0; back--) {
+  const m = monthBack(back), on = d => { const x = m.slice(0, 8) + String(d).padStart(2, '0'); return x > iso(now) ? iso(now) : x }
+  memberRows.forEach((p, k) => { if (p.status !== 'active') return
+    if (rnd() < keen[k] * .75) put('giving', { branch_id: p.branch_id, kind: 'tithe', member_id: p.id, amount: 20 * (1 + Math.floor(rnd() * 14)), paid_on: on(1 + Math.floor(rnd() * 26)), for_month: m, method: pick(['cash', 'cash', 'momo']) })
+    if (rnd() < keen[k] * .85) put('welfare', { branch_id: p.branch_id, kind: 'contribution', category: '', member_id: p.id, amount: 10, paid_on: on(1 + Math.floor(rnd() * 26)), for_month: m }) })
+  for (const [branch_id, size] of [[HQ, 1], [TEMA, .5], [KASOA, .35]]) { const here = memberRows.filter(p => p.branch_id === branch_id)
+  for (const d of [3, 10, 17, 24]) if (m.slice(0, 8) + String(d).padStart(2, '0') <= iso(now)) put('giving', { branch_id, kind: 'offering', member_id: null, person_name: 'General offering', amount: Math.round((60 + rnd() * 90) * size) * 10, paid_on: on(d), for_month: null })
+  if (back % 2) put('giving', { branch_id, kind: 'building', member_id: pick(here).id, amount: 500, paid_on: on(12), for_month: null, method: 'bank' })
+  put('expenses', { branch_id, category: 'Electricity', person_name: 'Power company', amount: Math.round(size * (380 + rnd() * 200)), paid_on: on(6) }); put('expenses', { branch_id, category: 'Salaries and allowances', person_name: 'Church staff', amount: 3200 * size, paid_on: on(25) }); put('expenses', { branch_id, category: pick(['Transport', 'Repairs', 'Evangelism', 'Instruments and sound']), person_name: 'Sample supplier', amount: Math.round(size * (200 + rnd() * 900)), paid_on: on(15) })
+  if (back % 3 !== 1) put('welfare', { branch_id, kind: 'support', category: pick(['bereavement', 'sickness', 'naming']), member_id: pick(here).id, amount: 100 * Math.ceil(size * 2), paid_on: on(18) }) }
+}
+let postRows = [{ id: uid(), branch_id: HQ, title: 'Department heads’ meeting', body: 'Please come with your reports.', event_on: ago(-6), event_time: '5:00 PM' }, { id: uid(), title: 'All-night prayer', body: 'Theme: The city on a hill.', event_on: ago(-12), event_time: '9:00 PM' }, { id: uid(), title: 'Update your phone number', body: 'See the church office if your number has changed.', event_on: null, event_time: '' }].map(p => ({ branch_id: null, ...p, created_by: 'overseer', created_at: ago(2) }))
+
+// Who is looking
+let who = 'admin', tell = () => {}
+const me = () => profileRows.find(p => p.id === who)
+const boss = () => ['admin', 'overseer'].includes(me().role), sees = r => boss() || r.branch_id === me().branch_id, inside = b => r => sees(r) && (!b || r.branch_id === b)
+const manages = b => boss() || (me().role === 'church_admin' && b === me().branch_id), need = yes => { if (!yes) throw new Error('Your account does not have access to do this.') }
+const log = (branch_id, action, about) => logRows.unshift({ id: next++, branch_id, at: new Date().toISOString(), who, action, about })
+const wait = async v => { await new Promise(r => setTimeout(r, 60)); return v === undefined ? undefined : copy(v) }
+const live = (book, b) => books[book].filter(r => !r.cancelled_at).filter(inside(b)), sum = rows => Math.round(rows.reduce((a, r) => a + r.amount * 100, 0)) / 100
+const byName = (a, b) => a.name.localeCompare(b.name), person = m => ({ id: m.id, branch_id: m.branch_id, member_no: m.member_no, name: fullName(m), sex: m.sex, status: m.status })
+
+const LOOK = { admin: 'Administrator (you)', overseer: 'General Overseer', hqadmin: 'Church Administrator, Headquarters', temaadmin: 'Church Administrator, Tema', hqcount: 'Attendance recorder, Headquarters', form: 'Member filling the form, no account', '': 'Sign-in and sign-up page' }
+export const demo = { Bar() {
+  const [v, setV] = useState(who)
+  demo.sync = setV
+  useEffect(() => { const f = () => setV(/^#join/.test(location.hash) ? 'form' : who); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  return <div className="demo"><span>Preview with made-up people. See the app as</span><select aria-label="See the app as" value={v} onChange={e => { const w = e.target.value; setV(w); if (w === 'form') { location.hash = 'join-demohq'; return } who = w; if (/^#join/.test(location.hash)) location.hash = 'home'; tell(who || null) }}>{Object.entries(LOOK).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
+} }
+
+export const onSession = cb => { tell = cb; cb(who || null); return () => {} }
+export const signIn = async () => { throw new Error('This is the preview. Use the orange bar to see each account.') }
+export const signUp = () => wait()
+export const signOut = () => { who = ''; demo.sync(''); tell(null) }
+export const sendReset = () => wait(), setPassword = () => wait()
+export const myAccess = () => { const p = me(); return wait({ ...p, requested_branch: branchRows.find(b => b.id === p.requested_branch_id)?.name }) }
+export const updateMyDetails = (full_name, phone) => { Object.assign(me(), { full_name, phone }); return wait() }
+
+export const signupBranches = () => wait(branchRows.filter(b => b.active))
+export const branches = () => wait(branchRows.filter(b => boss() || b.id === me().branch_id).sort((a, b) => a.name.localeCompare(b.name)))
+export const addBranch = async b => { need(me().role === 'admin'); const n = newBranch(b.name, b.code, b.address, b.phone, iso(new Date())); log(n.id, 'created branch', b.name); return wait(n) }
+export const changeBranch = async (id, c) => { Object.assign(branchRows.find(b => b.id === id), c); log(id, 'changed branch', branchRows.find(b => b.id === id).name) }
+export const newFormLink = async id => { branchRows.find(b => b.id === id).form_code = 'demo' + uid() }
+export const departments = b => wait(deps.filter(inside(b)))
+export const addDepartment = async (branch_id, name) => { deps.push({ id: uid(), branch_id, name, active: true }) }
+export const changeDepartment = async (id, c) => { Object.assign(deps.find(d => d.id === id), c) }
+export const openForm = code => { const b = branchRows.find(x => x.form_code === code && x.form_open && x.active); return wait(b ? { branch: b.name, departments: deps.filter(d => d.branch_id === b.id && d.active) } : null) }
+export const sendForm = async (code, d, photo) => { formRows.push({ id: uid(), branch_id: branchRows.find(b => b.form_code === code).id, sent_at: iso(new Date()), photo, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, String(v)])) }); await wait() }
+export const forms = b => wait(formRows.filter(inside(b)))
+export const acceptForm = async (id, existing) => { const f = formRows.find(x => x.id === id), d = { ...f.details, water_baptised: f.details.water_baptised === 'true', holy_ghost_baptised: f.details.holy_ghost_baptised === 'true' }, m = await saveMember(existing, existing ? Object.fromEntries(Object.entries(d).filter(([, v]) => v)) : { address: '', whatsapp: '', occupation: '', marital_status: '', other_names: '', notes: '', ...d, birth_date: d.birth_date || null, department_id: d.department_id || null, branch_id: f.branch_id, status: 'active' }); if (f.photo) photos[m.id] = f.photo; await refuseForm(id) }
+export const refuseForm = async id => { formRows.splice(formRows.findIndex(f => f.id === id), 1) }
+export const posts = b => wait(postRows.filter(p => !p.branch_id || inside(b)(p)))
+export const addPost = p => { postRows.unshift({ ...p, id: uid(), created_by: who, created_at: iso(new Date()) }); return wait() }
+export const deletePost = id => { postRows = postRows.filter(p => p.id !== id); return wait() }
+
+const counts = s => { const g = memberRows.filter(m => marked[s.id].has(m.id)); return { ...s, men: g.filter(m => m.sex === 'male').length, women: g.filter(m => m.sex === 'female').length } }
+const sorted = b => serviceRows.filter(inside(b)).map(counts).sort((a, b) => b.service_date.localeCompare(a.service_date))
+const newest = s => s.men + s.women + s.visitors_men + s.visitors_women + s.visitors_children
+export const dashboard = b => {
+  const m0 = monthBack(0), d = {}, one = b || me().branch_id, mine = memberRows.filter(inside(b)), active = mine.filter(m => m.status === 'active'), month = (book, x = b) => sum(live(book, x).filter(r => r.paid_on >= m0))
+  if (one) d.services = sorted(one).slice(0, 8).reverse()
+  if (boss() || me().role === 'church_admin') Object.assign(d, { members: active.length, new_members: mine.filter(m => m.joined_on >= m0).length, forms: formRows.filter(inside(b)).length, giving_month: month('giving'), expenses_month: month('expenses'), welfare_balance: fund(b),
+    birthdays: Array.from({ length: 7 }, (_, i) => ago(-i)).flatMap(x => active.filter(m => m.birth_date?.slice(5) === x.slice(5)).map(m => ({ id: m.id, branch_id: m.branch_id, name: `${m.first_name} ${m.surname}`, phone: m.phone, day: x }))) })
+  if (boss()) { d.pending = profileRows.filter(p => p.status === 'pending').length; if (!b) d.branches = branchRows.map(x => { const s = sorted(x.id)[0]; return { id: x.id, name: x.name, members: active.filter(m => m.branch_id === x.id).length, last_date: s?.service_date, last_total: s && newest(s), giving_month: month('giving', x.id), expenses_month: month('expenses', x.id), welfare: fund(x.id) } }) }
+  return wait(d)
+}
+export const members = b => wait(memberRows.filter(inside(b)).sort((a, b) => fullName(a).localeCompare(fullName(b))))
+export const saveMember = async (id, m) => { let row = memberRows.find(x => x.id === id); if (row) Object.assign(row, m); else { row = { ...m, id: uid(), member_no: count(m.branch_id, 'members') }; memberRows.push(row) } log(row.branch_id, id ? 'changed member' : 'added member', fullName(row)); return wait(row) }
+export const addMembers = async rows => { for (const r of rows) await saveMember(null, { ...r, status: 'active' }) }
+export const deleteMember = async id => { if (['giving', 'welfare'].some(b => books[b].some(r => r.member_id === id))) throw new Error('This cannot be deleted because other records use it.'); memberRows.splice(memberRows.findIndex(m => m.id === id), 1) }
+export const photo = id => wait(photos[id] ?? null), savePhoto = (id, data) => { photos[id] = data; return wait() }
+export const people = b => wait(memberRows.filter(inside(b)).map(person).sort(byName))
+export const staffNames = () => wait(profileRows.filter(p => p.status !== 'pending').map(p => ({ id: p.id, full_name: p.full_name })))
+
+export const services = b => wait(sorted(b))
+export const addService = async s => { if (serviceRows.some(x => x.branch_id === s.branch_id && x.service_date === s.service_date && x.kind === s.kind && x.title === s.title)) throw new Error('This has already been recorded.'); const row = { visitors_men: 0, visitors_women: 0, visitors_children: 0, ...s, id: uid() }; serviceRows.push(row); marked[row.id] = new Set(); return wait(row) }
+export const changeService = (id, s) => { Object.assign(serviceRows.find(x => x.id === id), s); return wait() }
+export const deleteService = id => { serviceRows.splice(serviceRows.findIndex(s => s.id === id), 1); return wait() }
+export const marks = id => wait([...marked[id]])
+export const mark = async (b, s, m, on) => { on ? marked[s].add(m) : marked[s].delete(m) }
+export const absent = (b, n) => wait(branchRows.flatMap(x => { const here = sorted(x.id), r = here.filter(s => s.kind === 'sunday').slice(0, n); return r.length < n ? [] : memberRows.filter(inside(b)).filter(m => m.branch_id === x.id && m.status === 'active' && !r.some(s => marked[s.id].has(m.id))).map(m => ({ ...person(m), phone: manages(x.id) ? m.phone : '', last_seen: here.find(s => marked[s.id].has(m.id))?.service_date ?? null })) }).sort(byName))
+export const memberServices = id => wait(sorted().filter(s => marked[s.id].has(id)))
+
+export const entries = (book, b, from, to) => wait(books[book].filter(inside(b)).filter(r => r.paid_on >= from && r.paid_on <= to).sort((x, y) => y.paid_on.localeCompare(x.paid_on) || y.number - x.number))
+export const addEntry = async (b, e) => { need(manages(e.branch_id)); const r = put(b, { ...e, recorded_by: who }); log(r.branch_id, 'recorded', `${b} no. ${r.number}, GHS ${r.amount}`); return wait(r) }
+export const cancelEntry = async (b, id, reason) => { const r = books[b].find(x => x.id === id); Object.assign(r, { cancelled_at: 'now', cancel_reason: reason }); log(r.branch_id, 'cancelled', `${b} no. ${r.number}, GHS ${r.amount}. Reason: ${reason}`); return wait() }
+export const memberEntries = (b, id) => wait(books[b].filter(r => r.member_id === id).sort((x, y) => y.paid_on.localeCompare(x.paid_on)))
+export const yearGrid = (source, y, b) => { const rows = source === 'tithe' ? live('giving', b).filter(r => r.kind === 'tithe') : live('welfare', b).filter(r => r.kind === 'contribution'); return wait(memberRows.filter(inside(b)).filter(m => m.status === 'active').map(m => { const mine = rows.filter(r => r.member_id === m.id && r.for_month?.startsWith(y)), months = Array.from({ length: 12 }, (_, i) => sum(mine.filter(r => +r.for_month.slice(5, 7) === i + 1))); return { ...person(m), months, total: sum(mine) } }).sort(byName)) }
+const signed = r => ({ amount: r.kind === 'support' ? -r.amount : r.amount }), fund = b => sum(live('welfare', b).map(signed))
+export const welfareBalance = b => wait(fund(b))
+export const financeSummary = async (from, to, b) => {
+  const during = r => r.paid_on >= from && r.paid_on <= to, before = r => r.paid_on < from, g = live('giving', b).filter(during), e = live('expenses', b).filter(during), w = live('welfare', b)
+  const group = (rows, k) => [...new Set(rows.map(r => r[k]))].map(label => ({ label, total: sum(rows.filter(r => r[k] === label)) })).sort((a, b) => b.total - a.total)
+  const months = [...new Set([...g, ...e].map(r => r.paid_on.slice(0, 7)))].sort().map(month => ({ month, income: sum(g.filter(r => r.paid_on.startsWith(month))), expenses: sum(e.filter(r => r.paid_on.startsWith(month))) }))
+  return wait({ brought_forward: sum(live('giving', b).filter(before)) - sum(live('expenses', b).filter(before)), income: group(g, 'kind'), expenses: group(e, 'category'), methods: group(g, 'method'), months, branches: boss() && !b ? branchRows.map(x => ({ name: x.name, income: sum(g.filter(r => r.branch_id === x.id)), expenses: sum(e.filter(r => r.branch_id === x.id)) })) : [], welfare: { brought_forward: sum(w.filter(before).map(signed)), contributions: sum(w.filter(r => during(r) && r.kind === 'contribution')), support: sum(w.filter(r => during(r) && r.kind === 'support')) } })
+}
+
+export const accounts = () => wait(profileRows)
+export const setAccount = (id, a) => { Object.assign(profileRows.find(p => p.id === id), { ...a, branch_id: a.branch_id || null }); log(a.branch_id || null, 'changed account', `${profileRows.find(p => p.id === id).full_name}: ${a.status}, ${a.role}`); return wait() }
+export const activity = b => wait([...logRows, ...books.giving.slice(-60).reverse().map(r => ({ id: r.id, branch_id: r.branch_id, at: r.paid_on + 'T10:15:00', who: r.recorded_by, action: 'recorded', about: `giving no. ${r.number}, ${r.kind}, GHS ${r.amount}` }))].filter(l => l.branch_id ? inside(b)(l) : boss() && !b))
