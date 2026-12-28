@@ -7,7 +7,7 @@ export function Branches({ me, may, branches, setBranch, reloadBranches }) {
   const [add, setAdd] = useState(false), [done, setDone] = useState('')
   return <><div className="top"><h1>Branches</h1>{me.role === 'admin' && <button onClick={() => { setDone(''); setAdd(true) }}>Create a branch</button>}</div>
     <p>Each branch keeps its own members, attendance, money, receipts, groups, departments, offices and announcements. A branch cannot see another one.</p>{done && <p className="good">{done} is ready. Its Church Administrator can now choose it on the sign-up page.</p>}
-    <ul className="rows">{branches.map(b => <li key={b.id}><span><b>{b.name}</b> <span className={'tag' + (b.active ? '' : ' off')}>{b.active ? b.code : 'Closed'}</span><small>{[b.address, b.phone, `created ${day(b.created_at)}`].filter(Boolean).join(', ')}</small></span>{may('settings', 2) && <button className="plain" onClick={() => setBranch(b.id, 'branch')}>Settings</button>}<button onClick={() => setBranch(b.id, 'home')}>Open</button></li>)}</ul>
+    <ul className="rows">{branches.map(b => <li key={b.id}><span><b>{b.name}</b> <span className={'tag' + (b.active ? '' : ' off')}>{b.active ? b.code : 'Closed'}</span><small>{[b.address, b.phone, `created ${day(b.created_at)}`].filter(Boolean).join(', ')}</small></span><span className="both">{may('settings', 2) && <button className="plain" onClick={() => setBranch(b.id, 'branch')}>Settings</button>}<button onClick={() => setBranch(b.id, 'home')}>Open</button></span></li>)}</ul>
     {add && <NewBranch branches={branches} onClose={() => setAdd(false)} onSaved={async n => { await reloadBranches(); setAdd(false); setDone(n) }} />}</>
 }
 
@@ -29,7 +29,7 @@ export function BranchSettings({ me, branch, reloadBranches }) {
   const deps = useLoad(() => branch ? api.departments(branch.id) : []), admin = me.role === 'admin'
   const [f, setF] = useState({ name: branch?.name, address: branch?.address, phone: branch?.phone }), [ok, setOk] = useState(false), save = useSave(), act = useSave()
   const bind = k => ({ value: f[k], onChange: e => { setOk(false); setF({ ...f, [k]: e.target.value }) } })
-  if (!branch) return <><h1>Branch settings</h1><p>Choose a branch at the top of the menu first.</p></>
+  if (!branch) return <><h1>Branch settings</h1><p>Choose a branch at the top first.</p></>
   return <><div className="top"><h1>{branch.name}</h1></div>
     <form className="panel" onSubmit={e => { e.preventDefault(); save.run(async () => { await api.changeBranch(branch.id, admin ? f : { address: f.address, phone: f.phone }); setOk(true); reloadBranches() }) }}><h2>Printed on the receipts</h2><div className="form">{admin && <Field label="Name of the branch"><input {...bind('name')} required minLength={2} maxLength={60} /></Field>}<Field label="Address"><input {...bind('address')} /></Field><Field label="Phone"><input type="tel" {...bind('phone')} /></Field></div><Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>Save</button>{ok && <span className="good">Saved</span>}</div></form>
     {Object.keys(LISTS).map(kind => <List key={kind} kind={kind} branch={branch} load={deps} />)}

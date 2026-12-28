@@ -81,7 +81,7 @@ export const demo = { Bar() {
   const [v, setV] = useState(who)
   demo.sync = setV
   useEffect(() => { const f = () => setV(/^#join/.test(location.hash) ? 'form' : who); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  return <div className="demo"><span>Preview with made-up people. See the app as</span><select aria-label="See the app as" value={v} onChange={e => { const w = e.target.value; setV(w); if (w === 'form') { location.hash = 'join-demohq'; return } who = w; if (/^#join/.test(location.hash)) location.hash = 'home'; tell(who || null) }}>{Object.entries(LOOK).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
+  return <div className="demo"><span>Made-up people. See as</span><select aria-label="See the app as" value={v} onChange={e => { const w = e.target.value; setV(w); if (w === 'form') { location.hash = 'join-demohq'; return } who = w; if (/^#join/.test(location.hash)) location.hash = 'home'; tell(who || null) }}>{Object.entries(LOOK).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
 } }
 
 export const onSession = cb => { tell = cb; cb(who || null); return () => {} }

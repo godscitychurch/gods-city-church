@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as api from '@api'
 import { GIVING, LISTS, SERVICES, STATUSES, WELFARE, day, fullName, inList, memberNo, money, month, today } from '../words.js'
-import { Avatar, BranchField, branchName, shrink, Choose, ChooseMany, Confirm, Dialog, DownloadButton, Empty, Field, Loading, Problem, search, useLoad, useSave } from '../ui.jsx'
+import { Avatar, BranchField, branchName, shrink, Choose, ChooseMany, Confirm, Dialog, DownloadButton, Empty, Field, Filters, Loading, Problem, search, useLoad, useSave } from '../ui.jsx'
 import { readMembers, TEMPLATE } from '../importMembers.js'
 
 const BLANK = { first_name: '', surname: '', other_names: '', sex: '', birth_date: '', phone: '', whatsapp: '', address: '', marital_status: '', occupation: '', group_id: '', department_ids: [], office_id: '', joined_on: '', water_baptised: false, holy_ghost_baptised: false, status: 'active', emergency_name: '', emergency_phone: '', notes: '' }
@@ -16,11 +16,11 @@ export default function Members({ me, may, branch, branches, go }) {
   const editor = edit && <Editor m={edit} deps={deps} branch={branch} branches={branches} onClose={() => setEdit(null)} onSaved={m => { setEdit(null); setOpen(m.id); load.reload() }} />
   if (one) return <><Profile m={one} me={me} may={may} lists={Object.entries(LISTS).map(([kind, l]) => [l.one, listOf(one, kind)])} place={branchName(branches, one.branch_id)} back={() => setOpen(null)} edit={() => setEdit(one)} removed={() => { setOpen(null); load.reload() }} />{editor}</>
   const namesOf = kind => [...new Set(deps.filter(d => d.kind === kind && d.active).map(d => d.name))].sort(), found = search(list, text).filter(m => (!status || m.status === status) && Object.entries(pick).every(([kind, name]) => !name || listOf(m, kind).split(', ').includes(name)))
-  return <><div className="top"><h1>Members</h1>{change && <div className="actions" style={{ margin: 0 }}><button onClick={() => setEdit(BLANK)}>Add a member</button>{may('forms', 2) && <button className="plain" onClick={() => go('forms')}>Let members fill a form</button>}<button className="plain" onClick={() => setImp(true)}>Bring in an Excel list</button></div>}</div>
-    <div className="tools"><Field label="Find"><input value={text} onChange={e => setText(e.target.value)} placeholder="Name, number or phone" /></Field>
+  return <><div className="top"><h1>Members</h1>{change && <div className="actions first" style={{ margin: 0 }}><button onClick={() => setEdit(BLANK)}>Add a member</button>{may('forms', 2) && <button className="plain" onClick={() => go('forms')}>Let members fill a form</button>}<button className="plain" onClick={() => setImp(true)}>Bring in an Excel list</button></div>}</div>
+    <Filters used={Object.values(pick).filter(Boolean).length + (status !== 'active')} search={<Field label="Find"><input value={text} onChange={e => setText(e.target.value)} placeholder="Name, number or phone" /></Field>}>
       <Field label="Status"><Choose blank="Everyone" options={STATUSES} value={status} onChange={e => setStatus(e.target.value)} /></Field>
       {Object.entries(LISTS).map(([kind, l]) => <Field key={kind} label={l.one}><Choose blank="Any" options={namesOf(kind)} value={pick[kind] || ''} onChange={e => setPick({ ...pick, [kind]: e.target.value })} /></Field>)}
-      <DownloadButton name="members" rows={() => [['Number', 'Name', 'Branch', 'Sex', 'Date of birth', 'Phone', 'Address', ...Object.values(LISTS).map(l => l.one), 'Joined', 'Status'], ...found.map(m => [memberNo(m), m.name, branchName(branches, m.branch_id), m.sex, m.birth_date, m.phone, m.address, ...Object.keys(LISTS).map(kind => listOf(m, kind)), m.joined_on, STATUSES[m.status]])]} /></div>
+      <DownloadButton name="members" rows={() => [['Number', 'Name', 'Branch', 'Sex', 'Date of birth', 'Phone', 'Address', ...Object.values(LISTS).map(l => l.one), 'Joined', 'Status'], ...found.map(m => [memberNo(m), m.name, branchName(branches, m.branch_id), m.sex, m.birth_date, m.phone, m.address, ...Object.keys(LISTS).map(kind => listOf(m, kind)), m.joined_on, STATUSES[m.status]])]} /></Filters>
     <p className="quiet">{found.length} {found.length === 1 ? 'person' : 'people'}</p>
     {!found.length ? <Empty>{list.length ? 'Nobody matches. Try a shorter name or another status.' : `No members yet.${change ? ' Add the first one, bring in your Excel list, or let members fill the form themselves.' : ''}`}</Empty> :
       <table className="stack"><thead><tr><th>Name</th><th>Phone</th><th>Group</th><th>Departments</th><th>{branch ? 'Joined' : 'Branch'}</th><th>Status</th></tr></thead><tbody>

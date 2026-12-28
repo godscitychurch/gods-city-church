@@ -10,7 +10,7 @@ import { MARITAL } from './Members.jsx'
 export function Forms({ branch, branches, reloadBranches }) {
   const load = useLoad(async () => { const [forms, people, deps] = await Promise.all([api.forms(branch?.id), api.members(branch?.id), api.departments(branch?.id)]); return { forms, people: people.map(p => ({ ...p, name: fullName(p) })), deps } }), [open, setOpen] = useState(null)
   return <><div className="top"><h1>Members’ forms</h1></div><p>Members fill their own profile from a link, with no account. Each form waits here until you add it.</p>
-    {branch ? <Share key={branch.form_code} branch={branch} reload={reloadBranches} /> : <p className="quiet">Each branch has its own link. Choose a branch at the top of the menu to see it.</p>}
+    {branch ? <Share key={branch.form_code} branch={branch} reload={reloadBranches} /> : <p className="quiet">Each branch has its own link. Choose a branch at the top to see it.</p>}
     <section className="noprint"><h2>Waiting to be checked</h2>{!load.data ? <Loading load={load} /> : !load.data.forms.length ? <Empty>No forms are waiting.</Empty> : <ul className="rows">{load.data.forms.map(f => <li key={f.id}><span className="person"><Avatar member={f.details} src={f.photo} /><span>{fullName(f.details)}<small>{f.details.phone}, sent {day(f.sent_at)}{!branch && `, ${branchName(branches, f.branch_id)}`}</small></span></span><button onClick={() => setOpen(f)}>Check</button></li>)}</ul>}</section>
     {open && <Check f={open} people={load.data.people.filter(p => p.branch_id === open.branch_id)} deps={load.data.deps} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load.reload() }} />}</>
 }

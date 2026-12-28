@@ -17,6 +17,8 @@ export const AREAS = {
   accounts: ['Accounts', 'Approve, change or stop Church Administrators and attendance recorders.', { 0: 'No access', 1: 'See only', 2: 'See and approve' }],
   activity: ['Activity log', 'Who recorded or changed what, with names and amounts.', LOOK],
 }
+// The pages that get a place in the bar at the bottom of a phone, first to last. An account gets the first four it can open.
+export const DOCK = ['home', 'attendance', 'members', 'giving', 'posts', 'me']
 export const mayDo = (me, area, level = 1) => me.role === 'admin' || (me.access?.[area] ?? 0) >= level
 
 // The three lists each branch keeps, and the field of a member that holds the choice.

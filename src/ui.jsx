@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import * as api from '@api'
+import { Icon } from './icons.jsx'
 import logo from './assets/logo.png'
 import { CHURCH, memberNo } from './words.js'
 
@@ -40,6 +41,12 @@ export const Choose = ({ options, blank, ...p }) => <select {...p}>{blank !== un
 // Several answers from one list.
 export const ChooseMany = ({ label, value, options, onChange }) => <fieldset className="many wide"><legend>{label}</legend><div>{options.map(o => <label key={o.id} className="check"><input type="checkbox" checked={value.includes(o.id)} onChange={e => onChange(e.target.checked ? [...value, o.id] : value.filter(x => x !== o.id))} />{o.name}</label>)}{!options.length && <span className="quiet">No departments yet</span>}</div></fieldset>
 export const Tabs = ({ tabs, value, onChange }) => <div className="tabs" role="tablist">{Object.entries(tabs).map(([k, t]) => <button key={k} role="tab" aria-selected={k === value} onClick={() => onChange(k)}>{t}</button>)}</div>
+
+// One search box, with the other choices behind a Filter button on a phone. A computer shows them all.
+export function Filters({ search, children, used = 0 }) {
+  const [open, setOpen] = useState(false)
+  return <div className="tools filters">{search}<button type="button" className="plain only-phone" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="filter" />Filter{used > 0 && <span className="count">{used}</span>}</button><div className={'more' + (open ? ' open' : '')}>{children}</div></div>
+}
 
 export function Dialog({ title, onClose, children, wide }) {
   const ref = useRef()

@@ -14,8 +14,8 @@ export default function Home({ me, go, may, branch, branches, setBranch }) {
   return <>
     <div className="hero"><div><h1>{hello}, {me.full_name.split(' ')[0]}</h1><p>{branch ? branch.name : 'All branches'}, {day(today())}</p></div><Scene /></div>
     {!d ? <Loading load={load} /> : <>
-      {d.pending > 0 && <section className="panel"><h2>{d.pending} {d.pending === 1 ? 'person is' : 'people are'} waiting for an account</h2><button onClick={() => go('accounts')}>Check and approve</button></section>}
-      {d.forms > 0 && <section className="panel"><h2>{d.forms} {d.forms === 1 ? 'member has' : 'members have'} filled the form</h2><button onClick={() => go('forms')}>Check and add</button></section>}
+      {d.pending > 0 && <section className="panel notice"><h2>{d.pending} {d.pending === 1 ? 'person is' : 'people are'} waiting for an account</h2><button onClick={() => go('accounts')}>Check and approve</button></section>}
+      {d.forms > 0 && <section className="panel notice"><h2>{d.forms} {d.forms === 1 ? 'member has' : 'members have'} filled the form</h2><button onClick={() => go('forms')}>Check and add</button></section>}
       <div className="figures">
         {'members' in d && <div><div className="big">{d.members}</div><span>active members{d.new_members ? `, ${d.new_members} joined this month` : ''}</span></div>}
         {last && <div><div className="big">{total(last)}</div><span>at the last service, {shortDay(last.service_date)}</span></div>}
@@ -23,7 +23,7 @@ export default function Home({ me, go, may, branch, branches, setBranch }) {
         {'expenses_month' in d && <div><div className="big">{money(d.expenses_month)}</div><span>spent this month</span></div>}
         {'welfare_balance' in d && <div><div className="big">{money(d.welfare_balance)}</div><span>in the welfare fund</span></div>}
       </div>
-      {d.branches && <section><h2>Branches</h2><div className="scroll"><table className="grid"><thead><tr><th className="name">Branch</th>{cols.map(c => <th key={c[0]} className="n">{c[1]}</th>)}</tr></thead><tbody>{d.branches.map(b => <tr key={b.id}><td className="name"><button className="person" onClick={() => setBranch(b.id)}>{b.name}</button></td>{cols.map(c => <td key={c[0]} className="n">{c[2](b)}</td>)}</tr>)}</tbody></table></div><small>Tap a branch to see only that branch.</small></section>}
+      {d.branches && <section><h2>Branches</h2><div className="scroll"><table className="grid cards"><thead><tr><th className="name">Branch</th>{cols.map(c => <th key={c[0]} className="n">{c[1]}</th>)}</tr></thead><tbody>{d.branches.map(b => <tr key={b.id}><td className="name"><button className="person" onClick={() => setBranch(b.id)}>{b.name}</button></td>{cols.map(c => <td key={c[0]} className="n" data-l={c[1]}>{c[2](b)}</td>)}</tr>)}</tbody></table></div><small>Tap a branch to see only that branch.</small></section>}
       <div className="two">
         {d.services?.length > 0 && <section><h2>Attendance at recent services</h2>
           <div className="bars">{d.services.map(s => { const v = total(s) - present(s); return <div key={s.id} title={`${SERVICES[s.kind]}, ${day(s.service_date)}: ${present(s)} members, ${v} visitors`}><b>{total(s)}</b><i className="v" style={{ height: v / top * 72 + '%' }} /><i style={{ height: present(s) / top * 72 + '%' }} />{shortDay(s.service_date)}</div> })}</div>

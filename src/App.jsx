@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '@api'
 import logo from './assets/logo.png'
-import { CHURCH, ROLES, knowBranches, mayDo } from './words.js'
+import { CHURCH, DOCK, ROLES, knowBranches, mayDo } from './words.js'
 import { Problem } from './ui.jsx'
+import { Icon } from './icons.jsx'
 import { Setup, SignIn, NewPassword, Waiting } from './pages/SignIn.jsx'
 import Home from './pages/Home.jsx'
 import Members from './pages/Members.jsx'
@@ -62,7 +63,7 @@ export default function App() {
 }
 
 function Shell({ me, reloadMe }) {
-  const [page, setPage] = useState(pageNow), [open, setOpen] = useState(false), [badge, setBadge] = useState({}), [branches, setBranches] = useState(null), [error, setError] = useState(''), [at, setAt] = useState('')
+  const [page, setPage] = useState(pageNow), [open, setOpen] = useState(false), [badge, setBadge] = useState({}), [branches, setBranches] = useState(null), [error, setError] = useState(''), [at, setAt] = useState(''), [visit, setVisit] = useState(0)
   useEffect(() => { const f = () => { setPage(pageNow()); setOpen(false); scrollTo(0, 0) }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   // The Administrator may have changed what this account can do, so ask again when a page or the app is opened.
   useEffect(() => { const f = () => { if (!document.hidden) reloadMe() }; addEventListener('hashchange', f); document.addEventListener('visibilitychange', f); return () => { removeEventListener('hashchange', f); document.removeEventListener('visibilitychange', f) } }, [reloadMe])
@@ -72,16 +73,21 @@ function Shell({ me, reloadMe }) {
   const allowed = Object.entries(PAGES).filter(([, p]) => p[2](me)), current = allowed.find(([k]) => k === page) ?? allowed[0], Page = current[1][1]
   const go = k => { location.hash = k }, choose = (id, k) => { setAt(id); scrollTo(0, 0); if (k) go(k) }
   useEffect(() => { if (mayDo(me, 'forms', 2) || mayDo(me, 'accounts', 2)) api.dashboard(branch?.id ?? null).then(d => setBadge({ accounts: d?.pending, forms: d?.forms }), () => {}) }, [me, page, branch?.id])
+  // Pressing the page you are already on goes back to its first screen.
+  const shut = k => { if (k === current[0]) { setVisit(visit + 1); reloadMe(); scrollTo(0, 0) } go(k); setOpen(false) }, dock = DOCK.filter(k => allowed.some(([x]) => x === k)).slice(0, 4), news = allowed.some(([k]) => badge[k] > 0 && !dock.includes(k))
+  const places = all && branches && <><option value="">All branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</>
   return <div className="shell">
-    <div className="bar"><img src={logo} alt="" /><span>{current[1][0]}<small>{branch ? branch.name : 'All branches'}</small></span><button onClick={() => setOpen(true)} aria-expanded={open}>Menu</button></div>
+    <div className="bar"><img src={logo} alt="" /><span>{CHURCH}{places ? <select aria-label="Branch to show" value={at} onChange={e => choose(e.target.value)}>{places}</select> : <small>{branch?.name}</small>}</span></div>
     {open && <button className="shade" aria-label="Close menu" onClick={() => setOpen(false)} />}
     <aside className={'side' + (open ? ' open' : '')}>
       <div className="brand"><img src={logo} alt="" /><span>{CHURCH}</span></div>
-      {all && branches ? <label className="where"><span>Showing</span><select value={at} onChange={e => { choose(e.target.value); setOpen(false) }}><option value="">All branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</select></label> : <p className="where"><b>{branch?.name}</b></p>}
-      <nav>{allowed.map(([k, p]) => <button key={k} aria-current={k === current[0] ? 'page' : undefined} onClick={() => { go(k); setOpen(false) }}>{p[0]}{badge[k] > 0 && <span className="count">{badge[k]} new</span>}</button>)}</nav>
-      <div className="who"><b>{me.full_name}</b>{ROLES[me.role]}<br /><button onClick={api.signOut}>Sign out</button></div>
+      {places ? <label className="where"><span>Showing</span><select value={at} onChange={e => choose(e.target.value)}>{places}</select></label> : <p className="where"><b>{branch?.name}</b></p>}
+      <nav>{allowed.map(([k, p]) => <button key={k} aria-current={k === current[0] ? 'page' : undefined} onClick={() => shut(k)}><Icon name={k} /><span className="t">{p[0]}</span>{badge[k] > 0 && <span className="count">{badge[k]} new</span>}</button>)}</nav>
+      <div className="who"><div><b>{me.full_name}</b>{ROLES[me.role]}</div><button onClick={api.signOut}>Sign out</button></div>
     </aside>
     <main>{!branches ? error ? <><Problem>{error}</Problem><button onClick={reloadBranches}>Try again</button></> : <p className="quiet">Opening…</p>
-      : <Page key={current[0] + (branch?.id || '')} {...{ me, branch, branches, go, reloadMe, reloadBranches, menuFor }} may={(area, level) => mayDo(me, area, level)} setBranch={choose} />}</main>
+      : <Page key={current[0] + (branch?.id || '') + visit} {...{ me, branch, branches, go, reloadMe, reloadBranches, menuFor }} may={(area, level) => mayDo(me, area, level)} setBranch={choose} />}</main>
+    <nav className="dock" aria-label="Main pages">{dock.map(k => <button key={k} aria-current={k === current[0] && !open ? 'page' : undefined} onClick={() => shut(k)}><Icon name={k} />{{ giving: 'Giving', posts: 'News', me: 'Me' }[k] || PAGES[k][0]}</button>)}
+      <button aria-expanded={open} aria-current={open || !dock.includes(current[0]) ? 'page' : undefined} onClick={() => setOpen(!open)}><Icon name="more" />Menu{news && <i className="dot" />}</button></nav>
   </div>
 }
