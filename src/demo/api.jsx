@@ -82,7 +82,7 @@ export const demo = { Bar() {
   const [v, setV] = useState(who)
   demo.sync = setV
   useEffect(() => { const f = () => setV(/^#join/.test(location.hash) ? 'form' : who); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
-  return <div className="demo"><span>Made-up people. See as</span><select aria-label="See the app as" value={v} onChange={e => { const w = e.target.value; setV(w); if (w === 'form') { location.hash = 'join-demohq'; return } who = w; if (/^#join/.test(location.hash)) location.hash = 'home'; tell(who || null) }}>{Object.entries(LOOK).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
+  return <div className="demo"><span>Made-up people. See as</span><select aria-label="See the app as" value={v} onChange={e => { const w = e.target.value; setV(w); if (w === 'form') { location.hash = 'join-' + linkCode; return } who = w; if (/^#join/.test(location.hash)) location.hash = 'home'; tell(who || null) }}>{Object.entries(LOOK).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></div>
 } }
 
 export const onSession = cb => { tell = cb; cb(who || null); return () => {} }
@@ -97,12 +97,14 @@ export const signupBranches = () => wait(branchRows.filter(b => b.active))
 export const branches = () => wait(branchRows.filter(b => boss() || b.id === me().branch_id).sort((a, b) => a.name.localeCompare(b.name)))
 export const addBranch = async b => { need(me().role === 'admin'); const n = newBranch(b.name, b.code, b.address, b.phone, iso(new Date())); log(n.id, 'created branch', b.name); return wait(n) }
 export const changeBranch = async (id, c) => { Object.assign(branchRows.find(b => b.id === id), c); log(id, 'changed branch', branchRows.find(b => b.id === id).name) }
-export const newFormLink = async id => { branchRows.find(b => b.id === id).form_code = 'demo' + uid() }
+let linkCode = 'demo'
+export const formLink = () => wait(linkCode)
+export const newFormLink = async () => { need(me().role === 'admin'); linkCode = 'demo' + uid() }
 export const departments = b => wait(deps.filter(inside(b)))
 export const addDepartment = async (branch_id, kind, name) => { if (deps.some(d => d.branch_id === branch_id && d.kind === kind && d.name === name)) throw new Error('This has already been recorded.'); deps.push({ id: uid(), branch_id, kind, name, active: true }) }
 export const changeDepartment = async (id, c) => { Object.assign(deps.find(d => d.id === id), c) }
-export const openForm = code => { const b = branchRows.find(x => x.form_code === code && x.form_open && x.active); return wait(b ? { branch: b.name, departments: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'department'), groups: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'group'), offices: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'office') } : null) }
-export const sendForm = async (code, d, photo) => { formRows.push({ id: uid(), branch_id: branchRows.find(b => b.form_code === code).id, sent_at: iso(new Date()), photo, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)])) }); await wait() }
+export const openForm = code => { const of = (b, kind) => deps.filter(d => d.branch_id === b.id && d.active && d.kind === kind); return wait(code === linkCode ? { branches: branchRows.filter(b => b.form_open && b.active).map(b => ({ id: b.id, name: b.name, departments: of(b, 'department'), groups: of(b, 'group'), offices: of(b, 'office') })) } : null) }
+export const sendForm = async (code, d, photo) => { formRows.push({ id: uid(), branch_id: d.branch_id, sent_at: iso(new Date()), photo, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)])) }); await wait() }
 export const forms = b => wait(formRows.filter(inside(b)))
 export const acceptForm = async (id, existing) => { const f = formRows.find(x => x.id === id), d = { ...f.details, water_baptised: f.details.water_baptised === 'true', holy_ghost_baptised: f.details.holy_ghost_baptised === 'true' }, m = await saveMember(existing, existing ? Object.fromEntries(Object.entries({ ...d, office_asked: d.office_id, office_id: null }).filter(([, v]) => Array.isArray(v) ? v.length : v)) : { address: '', whatsapp: '', occupation: '', marital_status: '', other_names: '', notes: '', ...d, birth_date: d.birth_date || null, department_ids: d.department_ids || [], group_ids: d.group_ids || [], office_id: null, office_asked: d.office_id || null, branch_id: f.branch_id, status: 'active' }); if (f.photo) photos[m.id] = f.photo; await refuseForm(id) }
 export const officesAsked = b => wait(memberRows.filter(inside(b)).filter(m => m.office_asked))

@@ -54,7 +54,8 @@ export const signupBranches = () => rpc('signup_branches')
 export const branches = () => ok(db.from('branches').select('*').order('name'))
 export const addBranch = b => ok(db.from('branches').insert(b).select().single())
 export const changeBranch = (id, change) => ok(db.from('branches').update(change).eq('id', id))
-export const newFormLink = b => rpc('new_form_link', { b })
+export const formLink = () => rpc('form_link')
+export const newFormLink = () => rpc('new_form_link')
 // Groups, departments and offices together. "kind" tells them apart.
 export const departments = branch => { const q = db.from('departments').select('id,kind,name,active,branch_id').order('name'); return ok(branch ? q.eq('branch_id', branch) : q) }
 export const addDepartment = (branch_id, kind, name) => ok(db.from('departments').insert({ branch_id, kind, name }))

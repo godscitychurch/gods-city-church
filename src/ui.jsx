@@ -39,7 +39,7 @@ export function Field({ label, hint, children, wide }) {
 }
 export const Choose = ({ options, blank, ...p }) => <select {...p}>{blank !== undefined && <option value="">{blank}</option>}{(Array.isArray(options) ? options.map(o => [o, o]) : Object.entries(options)).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
 // Several answers from one list.
-export const ChooseMany = ({ label, value, options, onChange }) => <fieldset className="many wide"><legend>{label}</legend><div>{options.map(o => <label key={o.id} className="check"><input type="checkbox" checked={value.includes(o.id)} onChange={e => onChange(e.target.checked ? [...value, o.id] : value.filter(x => x !== o.id))} />{o.name}</label>)}{!options.length && <span className="quiet">No departments yet</span>}</div></fieldset>
+export const ChooseMany = ({ label, value, options, onChange }) => <fieldset className="many wide"><legend>{label}</legend><div>{options.map(o => <label key={o.id} className="check"><input type="checkbox" checked={value.includes(o.id)} onChange={e => onChange(e.target.checked ? [...value, o.id] : value.filter(x => x !== o.id))} />{o.name}</label>)}{!options.length && <span className="quiet">None yet</span>}</div></fieldset>
 export const Tabs = ({ tabs, value, onChange }) => <div className="tabs" role="tablist">{Object.entries(tabs).map(([k, t]) => <button key={k} role="tab" aria-selected={k === value} onClick={() => onChange(k)}>{t}</button>)}</div>
 
 // One search box, with the other choices behind a Filter button on a phone. A computer shows them all.
