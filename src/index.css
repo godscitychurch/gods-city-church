@@ -32,6 +32,7 @@ input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--blue); fle
 td.full:not(:has(small)) { white-space: nowrap }
 .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none }
 .bar, .dock, .only-phone { display: none } .filters .more { display: contents } .both { display: flex; gap: 8px }
+.offices > h2 { margin-bottom: 12px }
 .notice { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 22px; margin-bottom: 14px } .notice h2 { margin: 0 !important; font-size: 18px } .notice + .figures { margin-top: 24px }
 main { padding: 32px clamp(16px, 4vw, 48px) 64px; width: 100%; max-width: 1240px }
 .top { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 22px }

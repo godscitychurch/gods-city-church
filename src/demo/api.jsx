@@ -29,6 +29,7 @@ while (memberRows.length < 150) {
 // Groups by age, and a few people with an office.
 const listed = (m, name) => deps.find(d => d.branch_id === m.branch_id && d.name === name).id
 memberRows.forEach((m, i) => { const age = now.getFullYear() - +m.birth_date.slice(0, 4), man = m.sex === 'male'; m.group_id = listed(m, age < 13 ? 'Children’s Ministry' : age < 36 ? 'Youth Ministry' : man ? 'Men’s Fellowship' : 'Women’s Fellowship'); m.office_id = age > 35 && i % 7 === 2 ? listed(m, man ? i % 2 ? 'Pastor' : 'Deacon' : 'Deaconess') : null })
+memberRows.filter(m => m.status === 'active' && !m.office_id).slice(20, 22).forEach((m, i) => { m.office_asked = listed(m, i ? 'Pastor' : m.sex === 'male' ? 'Deacon' : 'Deaconess') })
 const photos = {}, keen = memberRows.map((_, i) => i % 13 === 4 ? .05 : .55 + rnd() * .42), marked = {}, sunday = now.getDay()
 const serviceRows = [HQ, TEMA, KASOA].flatMap(branch_id => Array.from({ length: 12 }, (_, i) => {
   const id = uid(), mid = i % 4 === 3
@@ -100,10 +101,12 @@ export const newFormLink = async id => { branchRows.find(b => b.id === id).form_
 export const departments = b => wait(deps.filter(inside(b)))
 export const addDepartment = async (branch_id, kind, name) => { if (deps.some(d => d.branch_id === branch_id && d.kind === kind && d.name === name)) throw new Error('This has already been recorded.'); deps.push({ id: uid(), branch_id, kind, name, active: true }) }
 export const changeDepartment = async (id, c) => { Object.assign(deps.find(d => d.id === id), c) }
-export const openForm = code => { const b = branchRows.find(x => x.form_code === code && x.form_open && x.active); return wait(b ? { branch: b.name, departments: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'department'), groups: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'group') } : null) }
+export const openForm = code => { const b = branchRows.find(x => x.form_code === code && x.form_open && x.active); return wait(b ? { branch: b.name, departments: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'department'), groups: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'group'), offices: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'office') } : null) }
 export const sendForm = async (code, d, photo) => { formRows.push({ id: uid(), branch_id: branchRows.find(b => b.form_code === code).id, sent_at: iso(new Date()), photo, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)])) }); await wait() }
 export const forms = b => wait(formRows.filter(inside(b)))
-export const acceptForm = async (id, existing) => { const f = formRows.find(x => x.id === id), d = { ...f.details, water_baptised: f.details.water_baptised === 'true', holy_ghost_baptised: f.details.holy_ghost_baptised === 'true' }, m = await saveMember(existing, existing ? Object.fromEntries(Object.entries(d).filter(([, v]) => Array.isArray(v) ? v.length : v)) : { address: '', whatsapp: '', occupation: '', marital_status: '', other_names: '', notes: '', ...d, birth_date: d.birth_date || null, department_ids: d.department_ids || [], group_id: d.group_id || null, office_id: null, branch_id: f.branch_id, status: 'active' }); if (f.photo) photos[m.id] = f.photo; await refuseForm(id) }
+export const acceptForm = async (id, existing) => { const f = formRows.find(x => x.id === id), d = { ...f.details, water_baptised: f.details.water_baptised === 'true', holy_ghost_baptised: f.details.holy_ghost_baptised === 'true' }, m = await saveMember(existing, existing ? Object.fromEntries(Object.entries({ ...d, office_asked: d.office_id, office_id: null }).filter(([, v]) => Array.isArray(v) ? v.length : v)) : { address: '', whatsapp: '', occupation: '', marital_status: '', other_names: '', notes: '', ...d, birth_date: d.birth_date || null, department_ids: d.department_ids || [], group_id: d.group_id || null, office_id: null, office_asked: d.office_id || null, branch_id: f.branch_id, status: 'active' }); if (f.photo) photos[m.id] = f.photo; await refuseForm(id) }
+export const officesAsked = b => wait(memberRows.filter(inside(b)).filter(m => m.office_asked))
+export const decideOffice = async (id, yes) => { need(me().role === 'admin'); const m = memberRows.find(x => x.id === id); log(m.branch_id, yes ? 'approved office' : 'refused office', `${fullName(m)}, ${deps.find(d => d.id === m.office_asked).name}`); if (yes) m.office_id = m.office_asked; m.office_asked = null }
 export const refuseForm = async id => { formRows.splice(formRows.findIndex(f => f.id === id), 1) }
 export const posts = b => wait(postRows.filter(p => !p.branch_id || inside(b)(p)))
 export const addPost = p => { postRows.unshift({ ...p, id: uid(), created_by: who, created_at: iso(new Date()) }); return wait() }
@@ -115,6 +118,7 @@ const newest = s => s.men + s.women + s.visitors_men + s.visitors_women + s.visi
 export const dashboard = b => {
   const m0 = monthBack(0), d = {}, one = b || me().branch_id, mine = memberRows.filter(inside(b)), active = mine.filter(m => m.status === 'active'), month = (book, x = b) => sum(live(book, x).filter(r => r.paid_on >= m0))
   if (one && may('attendance')) d.services = sorted(one).slice(0, 8).reverse()
+  if (me().role === 'admin') d.offices = mine.filter(m => m.office_asked).length
   if (may('forms', 2)) d.forms = formRows.filter(inside(b)).length
   if (may('giving')) d.giving_month = month('giving')
   if (may('expenses')) d.expenses_month = month('expenses')
@@ -126,7 +130,7 @@ export const dashboard = b => {
   return wait(d)
 }
 export const members = b => wait(memberRows.filter(inside(b)).sort((a, b) => fullName(a).localeCompare(fullName(b))))
-export const saveMember = async (id, m) => { let row = memberRows.find(x => x.id === id); if (row) Object.assign(row, m); else { row = { ...m, id: uid(), member_no: count(m.branch_id, 'members') }; memberRows.push(row) } log(row.branch_id, id ? 'changed member' : 'added member', fullName(row)); return wait(row) }
+export const saveMember = async (id, given) => { const m = { ...given }, had = memberRows.find(x => x.id === id)?.office_id ?? null; if (me().role !== 'admin' && 'office_id' in m && (m.office_id ?? null) !== had) { m.office_asked = m.office_id; m.office_id = had } let row = memberRows.find(x => x.id === id); if (row) Object.assign(row, m); else { row = { ...m, id: uid(), member_no: count(m.branch_id, 'members') }; memberRows.push(row) } log(row.branch_id, id ? 'changed member' : 'added member', fullName(row)); return wait(row) }
 export const addMembers = async rows => { for (const r of rows) await saveMember(null, { ...r, status: 'active' }) }
 export const deleteMember = async id => { if (['giving', 'welfare'].some(b => books[b].some(r => r.member_id === id))) throw new Error('This cannot be deleted because other records use it.'); memberRows.splice(memberRows.findIndex(m => m.id === id), 1) }
 export const photo = id => wait(photos[id] ?? null), savePhoto = (id, data) => { photos[id] = data; return wait() }

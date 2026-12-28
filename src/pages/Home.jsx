@@ -16,6 +16,7 @@ export default function Home({ me, go, may, branch, branches, setBranch }) {
     {!d ? <Loading load={load} /> : <>
       {d.pending > 0 && <section className="panel notice"><h2>{d.pending} {d.pending === 1 ? 'person is' : 'people are'} waiting for an account</h2><button onClick={() => go('accounts')}>Check and approve</button></section>}
       {d.forms > 0 && <section className="panel notice"><h2>{d.forms} {d.forms === 1 ? 'member has' : 'members have'} filled the form</h2><button onClick={() => go('forms')}>Check and add</button></section>}
+      {d.offices > 0 && <section className="panel notice"><h2>{d.offices} {d.offices === 1 ? 'member' : 'members'} asked for an office</h2><button onClick={() => go('forms')}>Check and approve</button></section>}
       <div className="figures">
         {'members' in d && <div><div className="big">{d.members}</div><span>active members{d.new_members ? `, ${d.new_members} joined this month` : ''}</span></div>}
         {last && <div><div className="big">{total(last)}</div><span>at the last service, {shortDay(last.service_date)}</span></div>}

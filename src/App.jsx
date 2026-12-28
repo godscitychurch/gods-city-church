@@ -72,7 +72,7 @@ function Shell({ me, reloadMe }) {
   const all = leader(me), branch = branches?.find(b => b.id === (all ? at : me.branch_id)) || null
   const allowed = Object.entries(PAGES).filter(([, p]) => p[2](me)), current = allowed.find(([k]) => k === page) ?? allowed[0], Page = current[1][1]
   const go = k => { location.hash = k }, choose = (id, k) => { setAt(id); scrollTo(0, 0); if (k) go(k) }
-  useEffect(() => { if (mayDo(me, 'forms', 2) || mayDo(me, 'accounts', 2)) api.dashboard(branch?.id ?? null).then(d => setBadge({ accounts: d?.pending, forms: d?.forms }), () => {}) }, [me, page, branch?.id])
+  useEffect(() => { if (mayDo(me, 'forms', 2) || mayDo(me, 'accounts', 2)) api.dashboard(branch?.id ?? null).then(d => setBadge({ accounts: d?.pending, forms: (d?.forms || 0) + (d?.offices || 0) }), () => {}) }, [me, page, branch?.id])
   // Pressing the page you are already on goes back to its first screen.
   const shut = k => { if (k === current[0]) { setVisit(visit + 1); reloadMe(); scrollTo(0, 0) } go(k); setOpen(false) }, dock = DOCK.filter(k => allowed.some(([x]) => x === k)).slice(0, 4), news = allowed.some(([k]) => badge[k] > 0 && !dock.includes(k))
   const places = all && branches && <><option value="">All branches</option>{branches.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}</>

@@ -13,8 +13,8 @@ export default function Members({ me, may, branch, branches, go }) {
   const [open, setOpen] = useState(null), [edit, setEdit] = useState(null), [imp, setImp] = useState(false), [text, setText] = useState(''), [status, setStatus] = useState('active'), [pick, setPick] = useState({}), [show, setShow] = useState(60)
   if (!load.data) return <><h1>Members</h1><Loading load={load} /></>
   const { list, deps } = load.data, listOf = (m, kind) => inList(m, LISTS[kind], deps), one = open && list.find(m => m.id === open)
-  const editor = edit && <Editor m={edit} deps={deps} branch={branch} branches={branches} onClose={() => setEdit(null)} onSaved={m => { setEdit(null); setOpen(m.id); load.reload() }} />
-  if (one) return <><Profile m={one} me={me} may={may} lists={Object.entries(LISTS).map(([kind, l]) => [l.one, listOf(one, kind)])} place={branchName(branches, one.branch_id)} back={() => setOpen(null)} edit={() => setEdit(one)} removed={() => { setOpen(null); load.reload() }} />{editor}</>
+  const editor = edit && <Editor m={edit} boss={me.role === 'admin'} deps={deps} branch={branch} branches={branches} onClose={() => setEdit(null)} onSaved={m => { setEdit(null); setOpen(m.id); load.reload() }} />
+  if (one) return <><Profile m={one} me={me} may={may} lists={[...Object.entries(LISTS).map(([kind, l]) => [l.one, listOf(one, kind)]), ['Office waiting for approval', deps.find(d => d.id === one.office_asked)?.name]]} place={branchName(branches, one.branch_id)} back={() => setOpen(null)} edit={() => setEdit(one)} removed={() => { setOpen(null); load.reload() }} />{editor}</>
   const namesOf = kind => [...new Set(deps.filter(d => d.kind === kind && d.active).map(d => d.name))].sort(), found = search(list, text).filter(m => (!status || m.status === status) && Object.entries(pick).every(([kind, name]) => !name || listOf(m, kind).split(', ').includes(name)))
   return <><div className="top"><h1>Members</h1>{change && <div className="actions first" style={{ margin: 0 }}><button onClick={() => setEdit(BLANK)}>Add a member</button>{may('forms', 2) && <button className="plain" onClick={() => go('forms')}>Let members fill a form</button>}<button className="plain" onClick={() => setImp(true)}>Bring in an Excel list</button></div>}</div>
     <Filters used={Object.values(pick).filter(Boolean).length + (status !== 'active')} search={<Field label="Find"><input value={text} onChange={e => setText(e.target.value)} placeholder="Name, number or phone" /></Field>}>
@@ -30,7 +30,7 @@ export default function Members({ me, may, branch, branches, go }) {
     {editor}{imp && <Import list={list} branch={branch} branches={branches} onClose={() => setImp(false)} onDone={load.reload} />}</>
 }
 
-function Editor({ m, deps, branch, branches, onClose, onSaved }) {
+function Editor({ m, boss, deps, branch, branches, onClose, onSaved }) {
   const [at, setAt] = useState(m.branch_id || branch?.id || ''), [f, setF] = useState(() => Object.fromEntries(Object.keys(BLANK).map(k => [k, m[k] ?? '']))), save = useSave()
   const bind = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) }), tick = k => ({ type: 'checkbox', checked: !!f[k], onChange: e => setF({ ...f, [k]: e.target.checked }) })
   const from = kind => deps.filter(d => d.kind === kind && d.branch_id === at && (d.active || [].concat(f[LISTS[kind].field]).includes(d.id)))
@@ -40,7 +40,7 @@ function Editor({ m, deps, branch, branches, onClose, onSaved }) {
       <Field label="Sex"><Choose {...bind('sex')} blank="Choose" required options={{ male: 'Male', female: 'Female' }} /></Field><Field label="Date of birth"><input type="date" max={today()} {...bind('birth_date')} /></Field><Field label="Marital status"><Choose {...bind('marital_status')} blank="Not stated" options={MARITAL} /></Field>
       <Field label="Phone"><input type="tel" {...bind('phone')} /></Field><Field label="WhatsApp"><input type="tel" {...bind('whatsapp')} /></Field><Field label="Occupation"><input {...bind('occupation')} /></Field>
       <Field label="Address" wide><input {...bind('address')} /></Field>
-      {['group', 'office'].map(kind => { const l = LISTS[kind]; return <Field key={kind} label={l.one}><Choose {...bind(l.field)} blank="None" options={Object.fromEntries(from(kind).map(d => [d.id, d.name]))} /></Field> })}<Field label="Date joined"><input type="date" max={today()} {...bind('joined_on')} /></Field><Field label="Status"><Choose {...bind('status')} options={STATUSES} /></Field>
+      {['group', 'office'].map(kind => { const l = LISTS[kind]; return <Field key={kind} label={l.one} hint={!at ? 'Choose the branch first.' : kind === 'office' && !boss && 'The Administrator approves it before it shows.'}><Choose {...bind(l.field)} blank="None" options={Object.fromEntries(from(kind).map(d => [d.id, d.name]))} /></Field> })}<Field label="Date joined"><input type="date" max={today()} {...bind('joined_on')} /></Field><Field label="Status"><Choose {...bind('status')} options={STATUSES} /></Field>
       <ChooseMany label="Departments they work in" value={f.department_ids} options={from('department')} onChange={v => setF({ ...f, department_ids: v })} />
       <label className="check"><input {...tick('water_baptised')} />Baptised in water</label><label className="check"><input {...tick('holy_ghost_baptised')} />Baptised in the Holy Ghost</label>
       <Field label="Emergency contact"><input {...bind('emergency_name')} /></Field><Field label="Emergency phone"><input type="tel" {...bind('emergency_phone')} /></Field>

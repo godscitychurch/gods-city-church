@@ -65,6 +65,9 @@ export const openForm = form => rpc('open_form', { form })
 export const sendForm = (form, details, photo) => rpc('send_form', { form, details, photo: photo || null })
 export const forms = branch => all(() => within(db.from('member_forms').select('*'), branch).order('sent_at').order('id'))
 export const acceptForm = (form, existing) => rpc('accept_form', { form, existing: existing || null })
+// Offices that members asked for. Only the Administrator can answer.
+export const officesAsked = branch => all(() => within(db.from('members').select('id,branch_id,member_no,surname,first_name,other_names,office_id,office_asked').not('office_asked', 'is', null), branch).order('surname').order('id'))
+export const decideOffice = (member, approve) => rpc('decide_office', { member, approve })
 export const refuseForm = id => ok(db.from('member_forms').delete().eq('id', id))
 
 export const dashboard = b => rpc('dashboard', { b })
