@@ -1,30 +1,30 @@
 import { useEffect, useState } from 'react'
 import * as api from '@api'
-import { GIVING, SERVICES, STATUSES, WELFARE, day, fullName, memberNo, money, month, today } from '../words.js'
-import { Avatar, BranchField, branchName, shrink, Choose, Confirm, Dialog, DownloadButton, Empty, Field, Loading, Problem, search, useLoad, useSave } from '../ui.jsx'
+import { GIVING, LISTS, SERVICES, STATUSES, WELFARE, day, fullName, inList, memberNo, money, month, today } from '../words.js'
+import { Avatar, BranchField, branchName, shrink, Choose, ChooseMany, Confirm, Dialog, DownloadButton, Empty, Field, Loading, Problem, search, useLoad, useSave } from '../ui.jsx'
 import { readMembers, TEMPLATE } from '../importMembers.js'
 
-const BLANK = { first_name: '', surname: '', other_names: '', sex: '', birth_date: '', phone: '', whatsapp: '', address: '', marital_status: '', occupation: '', department_id: '', joined_on: '', water_baptised: false, holy_ghost_baptised: false, status: 'active', emergency_name: '', emergency_phone: '', notes: '' }
+const BLANK = { first_name: '', surname: '', other_names: '', sex: '', birth_date: '', phone: '', whatsapp: '', address: '', marital_status: '', occupation: '', group_id: '', department_ids: [], office_id: '', joined_on: '', water_baptised: false, holy_ghost_baptised: false, status: 'active', emergency_name: '', emergency_phone: '', notes: '' }
 export const MARITAL = { single: 'Single', married: 'Married', widowed: 'Widowed', divorced: 'Divorced' }
 
 export default function Members({ me, may, branch, branches, go }) {
   const change = may('members', 2)
   const load = useLoad(async () => { const [list, deps] = await Promise.all([api.members(branch?.id), api.departments(branch?.id)]); return { list: list.map(m => ({ ...m, name: fullName(m) })), deps } })
-  const [open, setOpen] = useState(null), [edit, setEdit] = useState(null), [imp, setImp] = useState(false), [text, setText] = useState(''), [status, setStatus] = useState('active'), [dep, setDep] = useState(''), [show, setShow] = useState(60)
+  const [open, setOpen] = useState(null), [edit, setEdit] = useState(null), [imp, setImp] = useState(false), [text, setText] = useState(''), [status, setStatus] = useState('active'), [pick, setPick] = useState({}), [show, setShow] = useState(60)
   if (!load.data) return <><h1>Members</h1><Loading load={load} /></>
-  const { list, deps } = load.data, depName = id => deps.find(d => d.id === id)?.name, one = open && list.find(m => m.id === open)
+  const { list, deps } = load.data, listOf = (m, kind) => inList(m, LISTS[kind], deps), one = open && list.find(m => m.id === open)
   const editor = edit && <Editor m={edit} deps={deps} branch={branch} branches={branches} onClose={() => setEdit(null)} onSaved={m => { setEdit(null); setOpen(m.id); load.reload() }} />
-  if (one) return <><Profile m={one} me={me} may={may} dep={depName(one.department_id)} place={branchName(branches, one.branch_id)} back={() => setOpen(null)} edit={() => setEdit(one)} removed={() => { setOpen(null); load.reload() }} />{editor}</>
-  const depNames = [...new Set(deps.filter(d => d.active).map(d => d.name))].sort(), found = search(list, text).filter(m => (!status || m.status === status) && (!dep || depName(m.department_id) === dep))
+  if (one) return <><Profile m={one} me={me} may={may} lists={Object.entries(LISTS).map(([kind, l]) => [l.one, listOf(one, kind)])} place={branchName(branches, one.branch_id)} back={() => setOpen(null)} edit={() => setEdit(one)} removed={() => { setOpen(null); load.reload() }} />{editor}</>
+  const namesOf = kind => [...new Set(deps.filter(d => d.kind === kind && d.active).map(d => d.name))].sort(), found = search(list, text).filter(m => (!status || m.status === status) && Object.entries(pick).every(([kind, name]) => !name || listOf(m, kind).split(', ').includes(name)))
   return <><div className="top"><h1>Members</h1>{change && <div className="actions" style={{ margin: 0 }}><button onClick={() => setEdit(BLANK)}>Add a member</button>{may('forms', 2) && <button className="plain" onClick={() => go('forms')}>Let members fill a form</button>}<button className="plain" onClick={() => setImp(true)}>Bring in an Excel list</button></div>}</div>
     <div className="tools"><Field label="Find"><input value={text} onChange={e => setText(e.target.value)} placeholder="Name, number or phone" /></Field>
       <Field label="Status"><Choose blank="Everyone" options={STATUSES} value={status} onChange={e => setStatus(e.target.value)} /></Field>
-      <Field label="Department"><Choose blank="All departments" options={depNames} value={dep} onChange={e => setDep(e.target.value)} /></Field>
-      <DownloadButton name="members" rows={() => [['Number', 'Name', 'Branch', 'Sex', 'Date of birth', 'Phone', 'Address', 'Department', 'Joined', 'Status'], ...found.map(m => [memberNo(m), m.name, branchName(branches, m.branch_id), m.sex, m.birth_date, m.phone, m.address, depName(m.department_id), m.joined_on, STATUSES[m.status]])]} /></div>
+      {Object.entries(LISTS).map(([kind, l]) => <Field key={kind} label={l.one}><Choose blank="Any" options={namesOf(kind)} value={pick[kind] || ''} onChange={e => setPick({ ...pick, [kind]: e.target.value })} /></Field>)}
+      <DownloadButton name="members" rows={() => [['Number', 'Name', 'Branch', 'Sex', 'Date of birth', 'Phone', 'Address', ...Object.values(LISTS).map(l => l.one), 'Joined', 'Status'], ...found.map(m => [memberNo(m), m.name, branchName(branches, m.branch_id), m.sex, m.birth_date, m.phone, m.address, ...Object.keys(LISTS).map(kind => listOf(m, kind)), m.joined_on, STATUSES[m.status]])]} /></div>
     <p className="quiet">{found.length} {found.length === 1 ? 'person' : 'people'}</p>
     {!found.length ? <Empty>{list.length ? 'Nobody matches. Try a shorter name or another status.' : `No members yet.${change ? ' Add the first one, bring in your Excel list, or let members fill the form themselves.' : ''}`}</Empty> :
-      <table className="stack"><thead><tr><th>Name</th><th>Phone</th><th>Department</th><th>{branch ? 'Joined' : 'Branch'}</th><th>Status</th></tr></thead><tbody>
-        {found.slice(0, show).map(m => <tr key={m.id}><td><button className="person" onClick={() => { setOpen(m.id); scrollTo(0, 0) }}><Avatar member={m} /><span>{m.name}<small className="quiet">{memberNo(m)}</small></span></button></td><td>{m.phone}</td><td data-phone="hide">{depName(m.department_id)}</td><td data-phone="hide">{branch ? day(m.joined_on) : branchName(branches, m.branch_id)}</td><td data-phone="hide"><span className={'tag' + (m.status === 'visitor' ? ' warn' : m.status === 'active' ? '' : ' off')}>{STATUSES[m.status]}</span></td></tr>)}
+      <table className="stack"><thead><tr><th>Name</th><th>Phone</th><th>Group</th><th>Departments</th><th>{branch ? 'Joined' : 'Branch'}</th><th>Status</th></tr></thead><tbody>
+        {found.slice(0, show).map(m => <tr key={m.id}><td><button className="person" onClick={() => { setOpen(m.id); scrollTo(0, 0) }}><Avatar member={m} /><span>{m.name}<small className="quiet">{[memberNo(m), listOf(m, 'office')].filter(Boolean).join(', ')}</small></span></button></td><td>{m.phone}</td><td data-phone="hide">{listOf(m, 'group')}</td><td data-phone="hide">{listOf(m, 'department')}</td><td data-phone="hide">{branch ? day(m.joined_on) : branchName(branches, m.branch_id)}</td><td data-phone="hide"><span className={'tag' + (m.status === 'visitor' ? ' warn' : m.status === 'active' ? '' : ' off')}>{STATUSES[m.status]}</span></td></tr>)}
       </tbody></table>}
     {found.length > show && <div className="actions"><button className="plain" onClick={() => setShow(show + 100)}>Show more</button></div>}
     {editor}{imp && <Import list={list} branch={branch} branches={branches} onClose={() => setImp(false)} onDone={load.reload} />}</>
@@ -33,24 +33,26 @@ export default function Members({ me, may, branch, branches, go }) {
 function Editor({ m, deps, branch, branches, onClose, onSaved }) {
   const [at, setAt] = useState(m.branch_id || branch?.id || ''), [f, setF] = useState(() => Object.fromEntries(Object.keys(BLANK).map(k => [k, m[k] ?? '']))), save = useSave()
   const bind = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) }), tick = k => ({ type: 'checkbox', checked: !!f[k], onChange: e => setF({ ...f, [k]: e.target.checked }) })
-  return <Dialog wide title={m.id ? 'Change details' : 'Add a member'} onClose={onClose}><form onSubmit={e => { e.preventDefault(); save.run(async () => onSaved(await api.saveMember(m.id, { ...(!m.id && { branch_id: at }), ...f, first_name: f.first_name.trim(), surname: f.surname.trim(), birth_date: f.birth_date || null, joined_on: f.joined_on || null, department_id: f.department_id || null, water_baptised: !!f.water_baptised, holy_ghost_baptised: !!f.holy_ghost_baptised }))) }}>
+  const from = kind => deps.filter(d => d.kind === kind && d.branch_id === at && (d.active || [].concat(f[LISTS[kind].field]).includes(d.id)))
+  return <Dialog wide title={m.id ? 'Change details' : 'Add a member'} onClose={onClose}><form onSubmit={e => { e.preventDefault(); save.run(async () => onSaved(await api.saveMember(m.id, { ...(!m.id && { branch_id: at }), ...f, first_name: f.first_name.trim(), surname: f.surname.trim(), birth_date: f.birth_date || null, joined_on: f.joined_on || null, ...Object.fromEntries(Object.values(LISTS).map(l => [l.field, f[l.field] || (l.many ? [] : null)])), water_baptised: !!f.water_baptised, holy_ghost_baptised: !!f.holy_ghost_baptised }))) }}>
     <div className="form">
-      {!m.id && <BranchField {...{ branch, branches }} value={at} onChange={v => { setAt(v); setF({ ...f, department_id: '' }) }} />}<Field label="Surname"><input {...bind('surname')} required /></Field><Field label="First name"><input {...bind('first_name')} required /></Field><Field label="Other names"><input {...bind('other_names')} /></Field>
+      {!m.id && <BranchField {...{ branch, branches }} value={at} onChange={v => { setAt(v); setF({ ...f, group_id: '', department_ids: [], office_id: '' }) }} />}<Field label="Surname"><input {...bind('surname')} required /></Field><Field label="First name"><input {...bind('first_name')} required /></Field><Field label="Other names"><input {...bind('other_names')} /></Field>
       <Field label="Sex"><Choose {...bind('sex')} blank="Choose" required options={{ male: 'Male', female: 'Female' }} /></Field><Field label="Date of birth"><input type="date" max={today()} {...bind('birth_date')} /></Field><Field label="Marital status"><Choose {...bind('marital_status')} blank="Not stated" options={MARITAL} /></Field>
       <Field label="Phone"><input type="tel" {...bind('phone')} /></Field><Field label="WhatsApp"><input type="tel" {...bind('whatsapp')} /></Field><Field label="Occupation"><input {...bind('occupation')} /></Field>
       <Field label="Address" wide><input {...bind('address')} /></Field>
-      <Field label="Department"><Choose {...bind('department_id')} blank="None" options={Object.fromEntries(deps.filter(d => d.branch_id === at && (d.active || d.id === f.department_id)).map(d => [d.id, d.name]))} /></Field><Field label="Date joined"><input type="date" max={today()} {...bind('joined_on')} /></Field><Field label="Status"><Choose {...bind('status')} options={STATUSES} /></Field>
+      {['group', 'office'].map(kind => { const l = LISTS[kind]; return <Field key={kind} label={l.one}><Choose {...bind(l.field)} blank="None" options={Object.fromEntries(from(kind).map(d => [d.id, d.name]))} /></Field> })}<Field label="Date joined"><input type="date" max={today()} {...bind('joined_on')} /></Field><Field label="Status"><Choose {...bind('status')} options={STATUSES} /></Field>
+      <ChooseMany label="Departments they work in" value={f.department_ids} options={from('department')} onChange={v => setF({ ...f, department_ids: v })} />
       <label className="check"><input {...tick('water_baptised')} />Baptised in water</label><label className="check"><input {...tick('holy_ghost_baptised')} />Baptised in the Holy Ghost</label>
       <Field label="Emergency contact"><input {...bind('emergency_name')} /></Field><Field label="Emergency phone"><input type="tel" {...bind('emergency_phone')} /></Field>
       <Field label="Notes" wide hint="Everyone who can see members can read this."><textarea rows={2} {...bind('notes')} /></Field>
     </div><Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>{save.busy ? 'Saving…' : 'Save member'}</button></div></form></Dialog>
 }
 
-function Profile({ m, me, may, dep, place, back, edit, removed }) {
+function Profile({ m, me, may, lists, place, back, edit, removed }) {
   const pic = useLoad(() => api.photo(m.id), [m.id]), came = useLoad(() => api.memberServices(m.id), [m.id])
   const gave = useLoad(() => api.memberEntries('giving', m.id), [m.id]), welfare = useLoad(() => api.memberEntries('welfare', m.id), [m.id])
   const save = useSave(), [del, setDel] = useState(false)
-  const facts = { Sex: m.sex === 'male' ? 'Male' : 'Female', 'Date of birth': day(m.birth_date), Phone: m.phone, WhatsApp: m.whatsapp, Address: m.address, 'Marital status': MARITAL[m.marital_status], Occupation: m.occupation, Department: dep, 'Date joined': day(m.joined_on), 'Baptised in water': m.water_baptised ? 'Yes' : 'No', 'Baptised in the Holy Ghost': m.holy_ghost_baptised ? 'Yes' : 'No', 'Emergency contact': [m.emergency_name, m.emergency_phone].filter(Boolean).join(', '), Notes: m.notes }
+  const facts = { Sex: m.sex === 'male' ? 'Male' : 'Female', 'Date of birth': day(m.birth_date), Phone: m.phone, WhatsApp: m.whatsapp, Address: m.address, 'Marital status': MARITAL[m.marital_status], Occupation: m.occupation, ...Object.fromEntries(lists), 'Date joined': day(m.joined_on), 'Baptised in water': m.water_baptised ? 'Yes' : 'No', 'Baptised in the Holy Ghost': m.holy_ghost_baptised ? 'Yes' : 'No', 'Emergency contact': [m.emergency_name, m.emergency_phone].filter(Boolean).join(', '), Notes: m.notes }
   return <><button className="link noprint" onClick={back}>All members</button>
     <div className="profile"><Avatar member={m} size={112} src={pic.data} /><div><h1>{m.name}</h1><p className="quiet">{memberNo(m)}, {place}, {STATUSES[m.status]}</p>
       {may('members', 2) && <div className="actions" style={{ margin: 0 }}><button onClick={edit}>Change details</button><label className="upload">{save.busy ? 'Saving…' : pic.data ? 'Change photo' : 'Add photo'}<input type="file" accept="image/*" onChange={e => { const file = e.target.files[0]; if (file) save.run(async () => { await api.savePhoto(m.id, await shrink(file)); pic.reload() }) }} /></label></div>}

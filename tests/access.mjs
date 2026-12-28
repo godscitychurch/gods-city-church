@@ -23,7 +23,7 @@ const set = (who, k, role, branch, status = 'approved') => rpc(who, 'set_account
 yes('I approve the overseer', await set('me', 'go', 'overseer'))
 no('overseer cannot create a branch', await add('go', 'branches', { name: 'X branch', code: 'XX' }))
 const T = (await add('me', 'branches', { name: 'Tema', code: 'TEMA' })).data[0].id
-is('new branch has departments', await len('me', 'departments?branch_id=eq.' + T), 13)
+is('new branch has departments', await len('me', 'departments?branch_id=eq.' + T), 17)
 join('tA', 'church_admin', T); join('tR', 'attendance', T)
 no('overseer cannot approve', await set('go', 'hqA', 'church_admin', HQ)); yes('I approve church admin', await set('me', 'hqA', 'church_admin', HQ)); await set('me', 'hqR', 'attendance', HQ); await set('me', 'tA', 'church_admin', T); await set('me', 'tR', 'attendance', T)
 no('account needs a branch', await set('me', 'new', 'church_admin', null)); no('old kinds are gone', await set('me', 'new', 'pastor', HQ))
@@ -36,7 +36,10 @@ const h = (await M('hqA', HQ, 'Hq')).data[0], t = (await M('tA', T, 'Tema')).dat
 is('numbers start at 1 in each branch', [h.member_no, t.member_no, (await M('me', HQ, 'Two')).data[0].member_no], [1, 1, 2])
 no('hq admin cannot add to Tema', await M('hqA', T, 'X')); no('recorder cannot add', await M('tR', T, 'X')); no('waiting person cannot add', await M('new', HQ, 'X'))
 is('cannot change Tema member', (await call('hqA', 'PATCH', 'members?id=eq.' + t.id, { surname: 'Z' })).data, []); no('cannot move a member', await call('hqA', 'PATCH', 'members?id=eq.' + h.id, { branch_id: T }))
-const hd = (await call('hqA', 'GET', 'departments?limit=1')).data[0].id; no('no department from another branch', await call('tA', 'PATCH', 'members?id=eq.' + t.id, { department_id: hd }))
+const hd = (await call('hqA', 'GET', 'departments?kind=eq.department&limit=1')).data[0].id; no('no department from another branch', await call('tA', 'PATCH', 'members?id=eq.' + t.id, { department_ids: [hd] }))
+const pickOf = async (w, kind) => (await call(w, 'GET', `departments?limit=1&kind=eq.${kind}`)).data[0].id, hg = await pickOf('hqA', 'group'), ho = await pickOf('hqA', 'office'), put = (w, id, c) => call(w, 'PATCH', 'members?id=eq.' + id, c)
+for (const [w, k, v] of [['tA', 'group_id', hg], ['tA', 'office_id', ho]]) no(k + ' from another branch', await put(w, t.id, { [k]: v })); for (const c of [{ department_ids: [hg] }, { department_ids: [hd, ho] }, { department_ids: ['00000000-0000-0000-0000-000000000000'] }, { group_id: ho }, { office_id: hd }, { group_id: hd }]) no('wrong list ' + Object.keys(c), await put('hqA', h.id, c))
+const hd2 = (await call('hqA', 'GET', 'departments?kind=eq.department&limit=1&offset=1')).data[0].id; yes('two departments', await put('hqA', h.id, { department_ids: [hd, hd2, hd], group_id: hg, office_id: ho })); is('both kept once', sql(`select cardinality(department_ids) from members where id='${h.id}'`), '2'); yes('same name in two lists', await add('hqA', 'departments', { branch_id: HQ, kind: 'office', name: 'Choir' })); no('not twice in one', await add('hqA', 'departments', { branch_id: HQ, kind: 'office', name: 'Choir' })); no('no other kind', await add('hqA', 'departments', { branch_id: HQ, kind: 'x', name: 'Zed' })); no('kind stays', await call('hqA', 'PATCH', 'departments?id=eq.' + hg, { kind: 'office' })); sql(`delete from departments where kind='office' and name='Choir'`)
 yes('photo', await add('hqA', 'member_photos', { member_id: h.id, data: 'data:image/jpeg;base64,AA' })); no('overseer cannot add a member', await M('go', HQ, 'X')); is('overseer cannot change a member', (await call('go', 'PATCH', 'members?id=eq.' + h.id, { surname: 'Z' })).data, []); no('overseer cannot add a photo', await add('go', 'member_photos', { member_id: t.id, data: 'data:image/jpeg;base64,AA' })); is('overseer cannot delete a photo', (await call('go', 'DELETE', 'member_photos?member_id=eq.' + h.id)).data, []); no('no photo on another branch', await add('hqA', 'member_photos', { member_id: t.id, data: 'data:image/jpeg;base64,AA' }))
 
 const S = (who, branch_id) => add(who, 'services', { branch_id, kind: 'sunday' })
@@ -64,9 +67,9 @@ is('recorder sees no offering', await len('hqR', 'giving?service_id=not.is.null'
 sql(`delete from giving where service_id is not null`)
 
 // Members' form, with no account
-const code = sql(`select form_code from branches where id='${HQ}'`), form = { surname: 'Form', first_name: 'Efua', sex: 'female', phone: '0245555555', birth_date: '1999-02-03', status: 'deceased', notes: 'x', department_id: hd }
+const code = sql(`select form_code from branches where id='${HQ}'`), form = { surname: 'Form', first_name: 'Efua', sex: 'female', phone: '0245555555', birth_date: '1999-02-03', status: 'deceased', notes: 'x', department_ids: [hd, hd2, hg, 'rubbish'], group_id: hg, office_id: ho }
 is('form opens', (await rpc(null, 'open_form', { form: code })).data.branch, 'Headquarters'); is('wrong link', (await rpc(null, 'open_form', { form: 'abc' })).data, null); no('wrong link cannot send', await rpc(null, 'send_form', { form: 'abc', details: form }))
-yes('form sent', await rpc(null, 'send_form', { form: code, details: form })); yes('sent again replaces', await rpc(null, 'send_form', { form: code, details: { ...form, address: 'Tema' } })); yes('second person', await rpc(null, 'send_form', { form: code, details: { ...form, first_name: 'Ama', surname: 'Hq', phone: '0200000000' } }))
+yes('form sent', await rpc(null, 'send_form', { form: code, details: form })); yes('sent again replaces', await rpc(null, 'send_form', { form: code, details: { ...form, address: 'Tema' } })); yes('second person, old page', await rpc(null, 'send_form', { form: code, details: { ...form, department_ids: undefined, department_id: hd2, first_name: 'Ama', surname: 'Hq', phone: '0200000000' } }))
 for (const [k, v] of [['surname', ''], ['sex', 'x'], ['phone', '1'], ['birth_date', '2999-01-01'], ['birth_date', 'rubbish'], ['address', 'x'.repeat(300)]]) no('form refuses bad ' + k, await rpc(null, 'send_form', { form: code, details: { ...form, [k]: v } }))
 no('form refuses bad photo', await rpc(null, 'send_form', { form: code, details: form, photo: 'http://x' }))
 is('extra answers dropped', sql(`select bool_or(details ? 'status' or details ? 'notes') from member_forms`), 'f'); is('not a member yet', sql(`select count(*) from members where surname='Form'`), '0')
@@ -74,15 +77,15 @@ const forms = (await call('hqA', 'GET', 'member_forms?order=sent_at')).data, F1 
 const counts = async (path, want) => { for (const w of Object.keys(ids)) is(w + ' sees ' + path, await len(w, path), want[w] ?? 0) }
 await counts('member_forms', { me: 2, hqA: 2 })
 no('Tema admin cannot accept', await rpc('tA', 'accept_form', { form: F1 })); no('recorder cannot accept', await rpc('hqR', 'accept_form', { form: F1 })); no('overseer cannot accept', await rpc('go', 'accept_form', { form: F1 })); is('overseer cannot refuse', (await call('go', 'DELETE', 'member_forms?id=eq.' + F1)).data, []); no('overseer cannot renew link', await rpc('go', 'new_form_link', { b: HQ })); no('visitor cannot accept', await rpc(null, 'accept_form', { form: F1 }))
-yes('accept as new', await rpc('hqA', 'accept_form', { form: F1 })); is('added', sql(`select status||member_no||address||(department_id is not null) from members where surname='Form'`), 'active3Tematrue')
-no('cannot fill in a Tema member', await rpc('hqA', 'accept_form', { form: F2, existing: t.id })); yes('fill in existing', await rpc('hqA', 'accept_form', { form: F2, existing: h.id })); is('filled in', sql(`select phone||member_no from members where id='${h.id}'`), '02000000001')
+yes('accept as new', await rpc('hqA', 'accept_form', { form: F1 })); is('added', sql(`select status||member_no||address||cardinality(department_ids)||(group_id is not null)||(office_id is null) from members where surname='Form'`), 'active3Tema2truetrue')
+no('cannot fill in a Tema member', await rpc('hqA', 'accept_form', { form: F2, existing: t.id })); yes('fill in existing', await rpc('hqA', 'accept_form', { form: F2, existing: h.id })); is('filled in', sql(`select phone||member_no||(department_ids = array['${hd2}'::uuid]) from members where id='${h.id}'`), '02000000001true')
 yes('new link', await rpc('hqA', 'new_form_link', { b: HQ })); is('old link dead', (await rpc(null, 'open_form', { form: code })).data, null); no('no new link elsewhere', await rpc('hqA', 'new_form_link', { b: T }))
 yes('branch closes its form', await call('hqA', 'PATCH', 'branches?id=eq.' + HQ, { form_open: false })); is('closed', (await rpc(null, 'open_form', { form: sql(`select form_code from branches where id='${HQ}'`) })).data, null)
 no('branch cannot rename itself', await call('hqA', 'PATCH', 'branches?id=eq.' + HQ, { name: 'Mine' })); is('branch cannot change another', (await call('hqA', 'PATCH', 'branches?id=eq.' + T, { phone: '1' })).data, [])
 
 // Who sees what
 const both = x => ({ me: 2 * x, go: 2 * x, hqA: x, tA: x }), all4 = x => ({ ...both(x), hqR: x, tR: x })
-await counts('branches', all4(1)); await counts('departments', all4(13)); await counts('members', { me: 4, go: 4, hqA: 3, tA: 1 }); await counts('member_photos', { me: 1, go: 1, hqA: 1 }); await counts('services', all4(1)); await counts('attendance', all4(1))
+await counts('branches', all4(1)); await counts('departments', all4(17)); await counts('members', { me: 4, go: 4, hqA: 3, tA: 1 }); await counts('member_photos', { me: 1, go: 1, hqA: 1 }); await counts('services', all4(1)); await counts('attendance', all4(1))
 for (const x of ['giving', 'welfare', 'expenses']) await counts(x, both(1))
 await counts('posts', { me: 3, go: 3, hqA: 2, tA: 2, hqR: 2, tR: 2 }); await counts('profiles', { me: 7, go: 7, hqA: 1, hqR: 1, tA: 1, tR: 1, new: 1 })
 is('recorder sees names of own branch only', [(await rpc('tR', 'people')).data.length, (await rpc('tR', 'people', { b: HQ })).data.length, (await rpc('new', 'people')).data.length], [1, 0, 0])

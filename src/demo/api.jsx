@@ -9,9 +9,9 @@ let next = 1
 const uid = () => 'id' + next++
 const now = new Date(), ago = d => iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - d)), monthBack = m => iso(new Date(now.getFullYear(), now.getMonth() - m, 1))
 const copy = x => JSON.parse(JSON.stringify(x))
-const DEPS = ['Administration', 'Children’s Ministry', 'Choir', 'Evangelism', 'Finance', 'Media', 'Men’s Fellowship', 'Prayer', 'Protocol', 'Ushering', 'Welfare', 'Women’s Fellowship', 'Youth Ministry']
+const DEPS = { department: ['Administration', 'Choir', 'Evangelism', 'Finance', 'Media', 'Prayer', 'Protocol', 'Ushering', 'Welfare'], group: ['Children’s Ministry', 'Men’s Fellowship', 'Women’s Fellowship', 'Youth Ministry'], office: ['Deacon', 'Deaconess', 'General Overseer', 'Pastor'] }
 const branchRows = [], deps = [], last_ = {}
-const newBranch = (name, code, address, phone, created_at) => { const b = { id: uid(), name, code, address, phone, active: true, form_open: true, form_code: 'demo' + code.toLowerCase(), created_at }; branchRows.push(b); DEPS.forEach(n => deps.push({ id: uid(), branch_id: b.id, name: n, active: true })); return b }
+const newBranch = (name, code, address, phone, created_at) => { const b = { id: uid(), name, code, address, phone, active: true, form_open: true, form_code: 'demo' + code.toLowerCase(), created_at }; branchRows.push(b); Object.entries(DEPS).forEach(([kind, names]) => names.forEach(name => deps.push({ id: uid(), branch_id: b.id, kind, name, active: true }))); return b }
 const [HQ, TEMA, KASOA] = [['Headquarters', 'HQ', 'Accra'], ['Tema Branch', 'TEMA', 'Tema'], ['Kasoa Branch', 'KASOA', 'Kasoa']].map(([n, c, a], i) => newBranch(n, c, 'Sample address, ' + a, '030 555 010' + i, ago(900 - i * 300)).id)
 const count = (b, book) => (last_[b + book] = (last_[b + book] || 0) + 1)
 
@@ -24,8 +24,11 @@ while (memberRows.length < 150) {
   if (used.has(first_name + surname)) continue
   used.add(first_name + surname)
   const n = memberRows.length, b = n % 17 === 3 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() + n % 6) : new Date(2000, Math.floor(rnd() * 12), 1 + Math.floor(rnd() * 28))
-  memberRows.push({ id: uid(), branch_id, member_no: count(branch_id, 'members'), first_name, surname, other_names: '', sex, birth_date: iso(new Date(1955 + Math.floor(rnd() * 53), b.getMonth(), b.getDate())), phone: '024 555 ' + String(1000 + n * 37).slice(-4), whatsapp: '', address: pick(['Ashaiman', 'Tema Community 4', 'Madina', 'Lashibi', 'Spintex']), marital_status: pick(['single', 'married', 'married', 'widowed']), occupation: pick(work), department_id: rnd() < .55 ? pick(deps.filter(d => d.branch_id === branch_id)).id : null, joined_on: n % 21 === 5 ? monthBack(0) : ago(200 + Math.floor(rnd() * 3000)), water_baptised: rnd() < .8, holy_ghost_baptised: rnd() < .6, status: n % 19 === 7 ? 'visitor' : n === 40 ? 'moved' : 'active', emergency_name: '', emergency_phone: '', notes: '' })
+  memberRows.push({ id: uid(), branch_id, member_no: count(branch_id, 'members'), first_name, surname, other_names: '', sex, birth_date: iso(new Date(1955 + Math.floor(rnd() * 53), b.getMonth(), b.getDate())), phone: '024 555 ' + String(1000 + n * 37).slice(-4), whatsapp: '', address: pick(['Ashaiman', 'Tema Community 4', 'Madina', 'Lashibi', 'Spintex']), marital_status: pick(['single', 'married', 'married', 'widowed']), occupation: pick(work), department_ids: rnd() < .55 ? [...new Set(Array.from({ length: n % 3 ? 1 : 2 }, () => pick(deps.filter(d => d.branch_id === branch_id && d.kind === 'department')).id))] : [], joined_on: n % 21 === 5 ? monthBack(0) : ago(200 + Math.floor(rnd() * 3000)), water_baptised: rnd() < .8, holy_ghost_baptised: rnd() < .6, status: n % 19 === 7 ? 'visitor' : n === 40 ? 'moved' : 'active', emergency_name: '', emergency_phone: '', notes: '' })
 }
+// Groups by age, and a few people with an office.
+const listed = (m, name) => deps.find(d => d.branch_id === m.branch_id && d.name === name).id
+memberRows.forEach((m, i) => { const age = now.getFullYear() - +m.birth_date.slice(0, 4), man = m.sex === 'male'; m.group_id = listed(m, age < 13 ? 'Children’s Ministry' : age < 36 ? 'Youth Ministry' : man ? 'Men’s Fellowship' : 'Women’s Fellowship'); m.office_id = age > 35 && i % 7 === 2 ? listed(m, man ? i % 2 ? 'Pastor' : 'Deacon' : 'Deaconess') : null })
 const photos = {}, keen = memberRows.map((_, i) => i % 13 === 4 ? .05 : .55 + rnd() * .42), marked = {}, sunday = now.getDay()
 const serviceRows = [HQ, TEMA, KASOA].flatMap(branch_id => Array.from({ length: 12 }, (_, i) => {
   const id = uid(), mid = i % 4 === 3
@@ -95,12 +98,12 @@ export const addBranch = async b => { need(me().role === 'admin'); const n = new
 export const changeBranch = async (id, c) => { Object.assign(branchRows.find(b => b.id === id), c); log(id, 'changed branch', branchRows.find(b => b.id === id).name) }
 export const newFormLink = async id => { branchRows.find(b => b.id === id).form_code = 'demo' + uid() }
 export const departments = b => wait(deps.filter(inside(b)))
-export const addDepartment = async (branch_id, name) => { deps.push({ id: uid(), branch_id, name, active: true }) }
+export const addDepartment = async (branch_id, kind, name) => { if (deps.some(d => d.branch_id === branch_id && d.kind === kind && d.name === name)) throw new Error('This has already been recorded.'); deps.push({ id: uid(), branch_id, kind, name, active: true }) }
 export const changeDepartment = async (id, c) => { Object.assign(deps.find(d => d.id === id), c) }
-export const openForm = code => { const b = branchRows.find(x => x.form_code === code && x.form_open && x.active); return wait(b ? { branch: b.name, departments: deps.filter(d => d.branch_id === b.id && d.active) } : null) }
-export const sendForm = async (code, d, photo) => { formRows.push({ id: uid(), branch_id: branchRows.find(b => b.form_code === code).id, sent_at: iso(new Date()), photo, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, String(v)])) }); await wait() }
+export const openForm = code => { const b = branchRows.find(x => x.form_code === code && x.form_open && x.active); return wait(b ? { branch: b.name, departments: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'department'), groups: deps.filter(d => d.branch_id === b.id && d.active && d.kind === 'group') } : null) }
+export const sendForm = async (code, d, photo) => { formRows.push({ id: uid(), branch_id: branchRows.find(b => b.form_code === code).id, sent_at: iso(new Date()), photo, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)])) }); await wait() }
 export const forms = b => wait(formRows.filter(inside(b)))
-export const acceptForm = async (id, existing) => { const f = formRows.find(x => x.id === id), d = { ...f.details, water_baptised: f.details.water_baptised === 'true', holy_ghost_baptised: f.details.holy_ghost_baptised === 'true' }, m = await saveMember(existing, existing ? Object.fromEntries(Object.entries(d).filter(([, v]) => v)) : { address: '', whatsapp: '', occupation: '', marital_status: '', other_names: '', notes: '', ...d, birth_date: d.birth_date || null, department_id: d.department_id || null, branch_id: f.branch_id, status: 'active' }); if (f.photo) photos[m.id] = f.photo; await refuseForm(id) }
+export const acceptForm = async (id, existing) => { const f = formRows.find(x => x.id === id), d = { ...f.details, water_baptised: f.details.water_baptised === 'true', holy_ghost_baptised: f.details.holy_ghost_baptised === 'true' }, m = await saveMember(existing, existing ? Object.fromEntries(Object.entries(d).filter(([, v]) => Array.isArray(v) ? v.length : v)) : { address: '', whatsapp: '', occupation: '', marital_status: '', other_names: '', notes: '', ...d, birth_date: d.birth_date || null, department_ids: d.department_ids || [], group_id: d.group_id || null, office_id: null, branch_id: f.branch_id, status: 'active' }); if (f.photo) photos[m.id] = f.photo; await refuseForm(id) }
 export const refuseForm = async id => { formRows.splice(formRows.findIndex(f => f.id === id), 1) }
 export const posts = b => wait(postRows.filter(p => !p.branch_id || inside(b)(p)))
 export const addPost = p => { postRows.unshift({ ...p, id: uid(), created_by: who, created_at: iso(new Date()) }); return wait() }

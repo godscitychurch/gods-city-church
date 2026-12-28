@@ -13,11 +13,21 @@ export const AREAS = {
   cancel: ['Cancel a money record', 'Only records this account can see. The reason is kept.', YES],
   reports: ['Financial report', 'All money received, spent and left, with the welfare fund.', LOOK],
   posts: ['Announcements', 'Everyone can read them. Choose who can post and remove them.', { 1: 'Read only', 2: 'Read and post' }],
-  settings: ['Branch settings', 'The address and phone on receipts, and the departments.', YES],
+  settings: ['Branch settings', 'The address and phone on receipts, and the lists of groups, departments and offices.', YES],
   accounts: ['Accounts', 'Approve, change or stop Church Administrators and attendance recorders.', { 0: 'No access', 1: 'See only', 2: 'See and approve' }],
   activity: ['Activity log', 'Who recorded or changed what, with names and amounts.', LOOK],
 }
 export const mayDo = (me, area, level = 1) => me.role === 'admin' || (me.access?.[area] ?? 0) >= level
+
+// The three lists each branch keeps, and the field of a member that holds the choice.
+export const LISTS = {
+  group: { title: 'Generational groups', one: 'Generational group', field: 'group_id', add: 'Add a group', about: 'Where a member belongs by age, such as the youth or the men.' },
+  department: { title: 'Workers’ departments', one: 'Departments', field: 'department_ids', many: true, add: 'Add a department', about: 'Where a member works in the church, such as the choir or ushering. A member can be in more than one.' },
+  office: { title: 'Offices', one: 'Office', field: 'office_id', add: 'Add an office', about: 'The title a member holds. It does not give them an account in this app.' },
+}
+
+// What a member has in one of those lists, as words.
+export const inList = (m, list, all) => [].concat(m[list.field] || []).map(id => all.find(d => d.id === id)?.name).filter(Boolean).sort().join(', ')
 
 export const SERVICES = { sunday: 'Sunday service', midweek: 'Midweek service', prayer: 'Prayer meeting', special: 'Special programme' }
 export const GIVING = { tithe: 'Tithe', offering: 'Offering', thanksgiving: 'Thanksgiving', seed: 'Seed', building: 'Building fund', donation: 'Donation', other: 'Other income' }

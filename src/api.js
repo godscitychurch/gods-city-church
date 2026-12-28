@@ -55,8 +55,9 @@ export const branches = () => ok(db.from('branches').select('*').order('name'))
 export const addBranch = b => ok(db.from('branches').insert(b).select().single())
 export const changeBranch = (id, change) => ok(db.from('branches').update(change).eq('id', id))
 export const newFormLink = b => rpc('new_form_link', { b })
-export const departments = branch => { const q = db.from('departments').select('id,name,active,branch_id').order('name'); return ok(branch ? q.eq('branch_id', branch) : q) }
-export const addDepartment = (branch_id, name) => ok(db.from('departments').insert({ branch_id, name }))
+// Groups, departments and offices together. "kind" tells them apart.
+export const departments = branch => { const q = db.from('departments').select('id,kind,name,active,branch_id').order('name'); return ok(branch ? q.eq('branch_id', branch) : q) }
+export const addDepartment = (branch_id, kind, name) => ok(db.from('departments').insert({ branch_id, kind, name }))
 export const changeDepartment = (id, change) => ok(db.from('departments').update(change).eq('id', id))
 
 // The members' form, used by people without an account

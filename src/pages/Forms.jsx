@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import qrcode from 'qrcode-generator'
 import * as api from '@api'
-import { day, fullName, memberNo, today } from '../words.js'
-import { Avatar, Choose, Confirm, Dialog, Empty, Field, Loading, PersonPicker, PrintButton, PrintHead, Problem, branchName, shrink, useLoad, useSave } from '../ui.jsx'
+import { LISTS, day, fullName, inList, memberNo, today } from '../words.js'
+import { Avatar, Choose, ChooseMany, Confirm, Dialog, Empty, Field, Loading, PersonPicker, PrintButton, PrintHead, Problem, branchName, shrink, useLoad, useSave } from '../ui.jsx'
 import { Gate } from './SignIn.jsx'
 import { MARITAL } from './Members.jsx'
 
@@ -30,7 +30,7 @@ function Check({ f, people, deps, onClose, onDone }) {
   const d = f.details, save = useSave()
   const guess = people.find(p => plain(p.surname) === plain(d.surname) && plain(p.first_name) === plain(d.first_name)) || people.find(p => digits(p.phone).length === 9 && digits(p.phone) === digits(d.phone) && plain(p.first_name) === plain(d.first_name))
   const [how, setHow] = useState(guess ? 'old' : 'new'), [who, setWho] = useState(guess?.id || null)
-  const facts = { Sex: d.sex === 'male' ? 'Male' : 'Female', 'Date of birth': day(d.birth_date), Phone: d.phone, WhatsApp: d.whatsapp, Address: d.address, 'Marital status': MARITAL[d.marital_status], Occupation: d.occupation, Department: deps.find(x => x.id === d.department_id)?.name, 'Date joined': day(d.joined_on), 'Baptised in water': d.water_baptised === 'true' && 'Yes', 'Baptised in the Holy Ghost': d.holy_ghost_baptised === 'true' && 'Yes', 'Emergency contact': [d.emergency_name, d.emergency_phone].filter(Boolean).join(', ') }
+  const facts = { Sex: d.sex === 'male' ? 'Male' : 'Female', 'Date of birth': day(d.birth_date), Phone: d.phone, WhatsApp: d.whatsapp, Address: d.address, 'Marital status': MARITAL[d.marital_status], Occupation: d.occupation, 'Generational group': deps.find(x => x.id === d.group_id)?.name, Departments: inList(d, LISTS.department, deps), 'Date joined': day(d.joined_on), 'Baptised in water': d.water_baptised === 'true' && 'Yes', 'Baptised in the Holy Ghost': d.holy_ghost_baptised === 'true' && 'Yes', 'Emergency contact': [d.emergency_name, d.emergency_phone].filter(Boolean).join(', ') }
   return <Dialog wide title={fullName(d)} onClose={onClose}><div className="profile"><Avatar member={d} size={96} src={f.photo} /><small>Sent {day(f.sent_at)}</small></div><dl className="facts">{Object.entries(facts).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <div className="form" style={{ marginTop: 20 }}><Field label="Add as"><Choose value={how} onChange={e => setHow(e.target.value)} options={{ new: 'A new member', old: 'Someone already in the list' }} /></Field>{how === 'old' && <PersonPicker people={people} value={who} onChange={setWho} label="Member in the list" />}</div>
     {guess && <p className="quiet" style={{ marginTop: 10 }}>{guess.name}, {memberNo(guess)}, looks like the same person. Their profile will be filled in, and nothing they left empty will be wiped.</p>}
@@ -51,7 +51,8 @@ export function Join({ code, back }) {
       <Field label="Sex"><Choose {...bind('sex')} blank="Choose" required options={{ male: 'Male', female: 'Female' }} /></Field><Field label="Phone number"><input type="tel" {...bind('phone')} autoComplete="tel" required minLength={9} maxLength={20} /></Field><Field label="WhatsApp, if different"><input type="tel" {...bind('whatsapp')} maxLength={20} /></Field>
       <Field label="Date of birth"><input type="date" min="1900-01-01" max={today()} {...bind('birth_date')} /></Field><Field label="Marital status"><Choose {...bind('marital_status')} blank="Choose" options={MARITAL} /></Field><Field label="Occupation"><input {...bind('occupation')} maxLength={60} /></Field>
       <Field label="Where you live" wide><input {...bind('address')} maxLength={200} /></Field>
-      <Field label="Department"><Choose {...bind('department_id')} blank="None" options={Object.fromEntries(form.departments.map(d => [d.id, d.name]))} /></Field><Field label="When you joined the church"><input type="date" min="1900-01-01" max={today()} {...bind('joined_on')} /></Field>
+      <Field label="Your group"><Choose {...bind('group_id')} blank="None" options={Object.fromEntries((form.groups || []).map(d => [d.id, d.name]))} /></Field><Field label="When you joined the church"><input type="date" min="1900-01-01" max={today()} {...bind('joined_on')} /></Field>
+      <ChooseMany label="Departments you work in, one or more" value={f.department_ids || []} options={form.departments} onChange={v => setF({ ...f, department_ids: v })} />
       <label className="check"><input {...tick('water_baptised')} />Baptised in water</label><label className="check"><input {...tick('holy_ghost_baptised')} />Baptised in the Holy Ghost</label>
       <Field label="Person to call in an emergency"><input {...bind('emergency_name')} maxLength={60} /></Field><Field label="Their phone number"><input type="tel" {...bind('emergency_phone')} maxLength={20} /></Field>
       <div className="wide person" style={{ gap: 16 }}><Avatar member={f} size={72} src={photo} /><label className="upload">{photo ? 'Change your photo' : 'Add your photo'}<input type="file" accept="image/*" onChange={e => { const file = e.target.files[0]; if (file) pic.run(async () => setPhoto(await shrink(file, 300, .75))) }} /></label></div></div>
