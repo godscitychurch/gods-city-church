@@ -12,6 +12,7 @@ import Money from './pages/Money.jsx'
 import Reports from './pages/Reports.jsx'
 import Posts from './pages/Posts.jsx'
 import Access from './pages/Access.jsx'
+import Drive from './pages/Drive.jsx'
 import { Accounts, Activity, MyAccount } from './pages/Admin.jsx'
 import { Branches, BranchSettings } from './pages/Branches.jsx'
 import { Forms, Join } from './pages/Forms.jsx'
@@ -31,6 +32,7 @@ const PAGES = {
   branches: ['Branches', Branches, leader],
   accounts: ['Accounts', Accounts, may('accounts')],
   access: ['What accounts can do', Access, admin],
+  drive: ['Photos in Google Drive', Drive, admin],
   activity: ['Activity log', Activity, may('activity')],
   branch: ['Branch settings', BranchSettings, may('settings', 2)],
   me: ['My account', MyAccount, anyone],

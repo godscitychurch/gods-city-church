@@ -5,7 +5,7 @@ Use new accounts for the church, not the school's: Supabase, GitHub and Cloudfla
 ## 1. The database (Supabase)
 
 1. Sign up at supabase.com and create a new project called `gods-city-church`. Choose a European region, which is near Ghana. Save the database password somewhere safe.
-2. Open **SQL Editor**, then a new query. Paste everything in `database/001_setup.sql` and press **Run**. It must say "Success". Then do the same with `database/002_service_offerings.sql`, and then `database/004_account_choices.sql`. There is no file 003 to run, because 004 replaced it. Then run `database/005_groups_and_offices.sql`, `database/006_more_departments.sql`, `database/007_office_approval.sql`, `database/008_more_groups.sql` and `database/009_one_form_link.sql`, in that order.
+2. Open **SQL Editor**, then a new query. Paste everything in `database/001_setup.sql` and press **Run**. It must say "Success". Then do the same with `database/002_service_offerings.sql`, and then `database/004_account_choices.sql`. There is no file 003 to run, because 004 replaced it. Then run `database/005_groups_and_offices.sql`, `database/006_more_departments.sql`, `database/007_office_approval.sql`, `database/008_more_groups.sql`, `database/009_one_form_link.sql` and `database/011_photos_only_in_drive.sql`, in that order.
 3. In **Authentication**, open the **Email** sign-in provider and turn off **Confirm email**. Supabase's own email service only writes to your project's team, so other people would never get the message. Nobody gets in without your approval, so this is safe.
 4. In the project's settings, find the project's address (URL) and the **publishable** key. You need both in step 2.
 
@@ -53,3 +53,4 @@ A free Supabase project goes to sleep after a week without use, and has no backu
 - Open **What accounts can do** and choose what each kind of account can see and enter.
 - Give each branch's Church Administrator and attendance recorder time to sign up, and approve them for the right branch.
 - If a branch already has money in hand, record it once in that branch, under Tithes and giving as "Other income" with the name "Opening balance". Do the same for the welfare fund as a contribution.
+- Members' photos are kept in the church's Google Drive. Open **Photos in Google Drive** and follow the steps there. Photos cannot be added before that. There is no file 010 to run, because 011 replaced it.

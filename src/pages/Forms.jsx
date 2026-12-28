@@ -12,7 +12,7 @@ export function Forms({ me, branch, branches, reloadBranches }) {
   return <><div className="top"><h1>Members’ forms</h1></div><p>Members fill their own profile from a link, with no account. Each form waits here until you add it.</p>
     <Share me={me} branch={branch} reload={reloadBranches} />
     {me.role === 'admin' && <Offices branch={branch} branches={branches} again={load.data} />}
-    <section className="noprint"><h2>Waiting to be checked</h2>{!load.data ? <Loading load={load} /> : !load.data.forms.length ? <Empty>No forms are waiting.</Empty> : <ul className="rows">{load.data.forms.map(f => <li key={f.id}><span className="person"><Avatar member={f.details} src={f.photo} /><span>{fullName(f.details)}<small>{f.details.phone}, sent {day(f.sent_at)}{!branch && `, ${branchName(branches, f.branch_id)}`}</small></span></span><button onClick={() => setOpen(f)}>Check</button></li>)}</ul>}</section>
+    <section className="noprint"><h2>Waiting to be checked</h2>{!load.data ? <Loading load={load} /> : !load.data.forms.length ? <Empty>No forms are waiting.</Empty> : <ul className="rows">{load.data.forms.map(f => <li key={f.id}><span className="person"><Avatar member={f.details} /><span>{fullName(f.details)}<small>{f.details.phone}, sent {day(f.sent_at)}{!branch && `, ${branchName(branches, f.branch_id)}`}</small></span></span><button onClick={() => setOpen(f)}>Check</button></li>)}</ul>}</section>
     {open && <Check f={open} people={load.data.people.filter(p => p.branch_id === open.branch_id)} deps={load.data.deps} onClose={() => setOpen(null)} onDone={() => { setOpen(null); load.reload() }} />}</>
 }
 
@@ -40,11 +40,11 @@ function Share({ me, branch, reload }) {
 
 const digits = s => String(s || '').replace(/\D/g, '').slice(-9), plain = s => String(s || '').toLowerCase().trim()
 function Check({ f, people, deps, onClose, onDone }) {
-  const d = f.details, save = useSave()
+  const d = f.details, save = useSave(), pic = useLoad(() => api.formPhoto(f.id), [f.id])
   const guess = people.find(p => plain(p.surname) === plain(d.surname) && plain(p.first_name) === plain(d.first_name)) || people.find(p => digits(p.phone).length === 9 && digits(p.phone) === digits(d.phone) && plain(p.first_name) === plain(d.first_name))
   const [how, setHow] = useState(guess ? 'old' : 'new'), [who, setWho] = useState(guess?.id || null)
   const facts = { Sex: d.sex === 'male' ? 'Male' : 'Female', 'Date of birth': day(d.birth_date), Phone: d.phone, WhatsApp: d.whatsapp, Address: d.address, 'Marital status': MARITAL[d.marital_status], Occupation: d.occupation, 'Generational groups': inList(d, LISTS.group, deps), Departments: inList(d, LISTS.department, deps), 'Office asked for': inList(d, LISTS.office, deps), 'Date joined': day(d.joined_on), 'Baptised in water': d.water_baptised === 'true' && 'Yes', 'Baptised in the Holy Ghost': d.holy_ghost_baptised === 'true' && 'Yes', 'Emergency contact': [d.emergency_name, d.emergency_phone].filter(Boolean).join(', ') }
-  return <Dialog wide title={fullName(d)} onClose={onClose}><div className="profile"><Avatar member={d} size={96} src={f.photo} /><small>Sent {day(f.sent_at)}</small></div><dl className="facts">{Object.entries(facts).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+  return <Dialog wide title={fullName(d)} onClose={onClose}><div className="profile"><Avatar member={d} size={96} src={pic.data} /><small>Sent {day(f.sent_at)}</small></div><Problem>{pic.error}</Problem><dl className="facts">{Object.entries(facts).filter(([, v]) => v).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
     <div className="form" style={{ marginTop: 20 }}><Field label="Add as"><Choose value={how} onChange={e => setHow(e.target.value)} options={{ new: 'A new member', old: 'Someone already in the list' }} /></Field>{how === 'old' && <PersonPicker people={people} value={who} onChange={setWho} label="Member in the list" />}</div>
     {guess && <p className="quiet" style={{ marginTop: 10 }}>{guess.name}, {memberNo(guess)}, looks like the same person. Their profile will be filled in, and nothing they left empty will be wiped.</p>}
     {d.office_id && <p className="quiet" style={{ marginTop: 10 }}>The office shows on the profile after the Administrator approves it.</p>}
@@ -53,14 +53,16 @@ function Check({ f, people, deps, onClose, onDone }) {
 
 // The public page. It opens from the link, needs no account, has no way into the app, and never shows anyone else's details.
 export function Join({ code }) {
-  const load = useLoad(async () => ({ form: await api.openForm(code) }), [code]), [f, setF] = useState({}), [photo, setPhoto] = useState(null), [sent, setSent] = useState(false), save = useSave(), pic = useSave()
+  const load = useLoad(async () => ({ form: await api.openForm(code) }), [code]), [f, setF] = useState({}), [photo, setPhoto] = useState(null), [sent, setSent] = useState(false), [to, setTo] = useState(null), save = useSave(), pic = useSave()
+  const sendPhoto = way => pic.run(async () => { await api.sendFormPhoto(way, photo); setTo(null) })
   const bind = k => ({ value: f[k] || '', onChange: e => setF({ ...f, [k]: e.target.value }) }), tick = k => ({ type: 'checkbox', checked: !!f[k], onChange: e => setF({ ...f, [k]: e.target.checked }) })
   const form = load.data?.form, at = f.branch_id ?? form?.chosen ?? (form?.branches.length === 1 ? form.branches[0].id : ''), mine = form?.branches.find(b => b.id === at), line = mine?.name || 'Members’ form'
+  if (sent && to) return <Gate line={line}><h2>Thank you, {f.first_name}</h2><p>Your details have been sent to the church office. {pic.error ? 'Your photo has not been sent yet.' : 'Your photo is still being sent. Keep this page open.'}</p><Problem>{pic.error}</Problem>{pic.error && <div className="actions"><button disabled={pic.busy} onClick={() => sendPhoto(to)}>Send the photo again</button><button className="plain" onClick={() => setTo(null)}>Leave out the photo</button></div>}</Gate>
   if (sent) return <Gate line={line}><h2>Thank you, {f.first_name}</h2><p>Your details have been sent to the church office. You do not need an account, and there is nothing more to do.</p><div><button onClick={() => { setF({ branch_id: at }); setPhoto(null); setSent(false) }}>Fill it for another person</button></div></Gate>
   if (!load.data) return <Gate line={line}><Loading load={load} /></Gate>
   if (!form?.branches.length) return <Gate line={line}><h2>This form is not open</h2><p>The link may be old, or no branch is taking forms now. Ask the church office.</p></Gate>
   return <Gate line={line}><div><h2>Fill in your profile</h2><p className="quiet">You do not need an account. Only the church office can read what you send.</p></div>
-    <form onSubmit={e => { e.preventDefault(); save.run(async () => { await api.sendForm(code, { ...f, branch_id: at }, photo); setSent(true); scrollTo(0, 0) }) }}><div className="form">
+    <form onSubmit={e => { e.preventDefault(); save.run(async () => { const way = await api.sendForm(code, { ...f, branch_id: at }); setSent(true); scrollTo(0, 0); if (photo && way) { setTo(way); sendPhoto(way) } }) }}><div className="form">
       <Field label="Your branch" wide><Choose value={at} onChange={e => setF({ ...f, branch_id: e.target.value, group_ids: [], department_ids: [], office_id: '' })} blank="Choose your branch" required options={Object.fromEntries(form.branches.map(b => [b.id, b.name]))} /></Field>
       <Field label="Surname"><input {...bind('surname')} autoComplete="family-name" required maxLength={60} /></Field><Field label="First name"><input {...bind('first_name')} autoComplete="given-name" required maxLength={60} /></Field><Field label="Other names"><input {...bind('other_names')} maxLength={60} /></Field>
       <Field label="Sex"><Choose {...bind('sex')} blank="Choose" required options={{ male: 'Male', female: 'Female' }} /></Field><Field label="Phone number"><input type="tel" {...bind('phone')} autoComplete="tel" required minLength={9} maxLength={20} /></Field><Field label="WhatsApp, if different"><input type="tel" {...bind('whatsapp')} maxLength={20} /></Field>
@@ -71,6 +73,6 @@ export function Join({ code }) {
         <ChooseMany label="Departments you work in, one or more" value={f.department_ids || []} options={mine.departments} onChange={v => setF({ ...f, department_ids: v })} /></>}
       <label className="check"><input {...tick('water_baptised')} />Baptised in water</label><label className="check"><input {...tick('holy_ghost_baptised')} />Baptised in the Holy Ghost</label>
       <Field label="Person to call in an emergency"><input {...bind('emergency_name')} maxLength={60} /></Field><Field label="Their phone number"><input type="tel" {...bind('emergency_phone')} maxLength={20} /></Field>
-      <div className="wide person" style={{ gap: 16 }}><Avatar member={f} size={72} src={photo} /><label className="upload">{photo ? 'Change your photo' : 'Add your photo'}<input type="file" accept="image/*" onChange={e => { const file = e.target.files[0]; if (file) pic.run(async () => setPhoto(await shrink(file, 300, .75))) }} /></label></div></div>
+      {form.photos && <div className="wide person" style={{ gap: 16 }}><Avatar member={f} size={72} src={photo} /><label className="upload">{photo ? 'Change your photo' : 'Add your photo'}<input type="file" accept="image/*" onChange={e => { const file = e.target.files[0]; if (file) pic.run(async () => setPhoto(await shrink(file))) }} /></label></div>}</div>
     <Problem>{pic.error || save.error}</Problem><div className="actions"><button disabled={save.busy}>{save.busy ? 'Sending…' : 'Send to the church'}</button></div></form></Gate>
 }

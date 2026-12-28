@@ -97,14 +97,21 @@ export const signupBranches = () => wait(branchRows.filter(b => b.active))
 export const branches = () => wait(branchRows.filter(b => boss() || b.id === me().branch_id).sort((a, b) => a.name.localeCompare(b.name)))
 export const addBranch = async b => { need(me().role === 'admin'); const n = newBranch(b.name, b.code, b.address, b.phone, iso(new Date())); log(n.id, 'created branch', b.name); return wait(n) }
 export const changeBranch = async (id, c) => { Object.assign(branchRows.find(b => b.id === id), c); log(id, 'changed branch', branchRows.find(b => b.id === id).name) }
+let driveOn = true
+export const address = { url: 'https://your-project.supabase.co', key: 'your-publishable-key' }
+export const driveStatus = () => wait({ code: 'made-up-code', pass: '', url: driveOn ? 'https://script.google.com/macros/s/made-up/exec' : null, last_seen: driveOn ? new Date(Date.now() - 240000).toISOString() : null, saved: 96, waiting: 0 })
+export const driveRestart = async () => { driveOn = false }
+export const driveConnect = async () => { driveOn = true }
 let linkCode = 'demo'
 export const formLink = () => wait(linkCode)
 export const newFormLink = async () => { need(me().role === 'admin'); linkCode = 'demo' + uid() }
 export const departments = b => wait(deps.filter(inside(b)))
 export const addDepartment = async (branch_id, kind, name) => { if (deps.some(d => d.branch_id === branch_id && d.kind === kind && d.name === name)) throw new Error('This has already been recorded.'); deps.push({ id: uid(), branch_id, kind, name, active: true }) }
 export const changeDepartment = async (id, c) => { Object.assign(deps.find(d => d.id === id), c) }
-export const openForm = code => { const of = (b, kind) => deps.filter(d => d.branch_id === b.id && d.active && d.kind === kind); return wait(code === linkCode ? { branches: branchRows.filter(b => b.form_open && b.active).map(b => ({ id: b.id, name: b.name, departments: of(b, 'department'), groups: of(b, 'group'), offices: of(b, 'office') })) } : null) }
-export const sendForm = async (code, d, photo) => { formRows.push({ id: uid(), branch_id: d.branch_id, sent_at: iso(new Date()), photo, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)])) }); await wait() }
+export const openForm = code => { const of = (b, kind) => deps.filter(d => d.branch_id === b.id && d.active && d.kind === kind); return wait(code === linkCode ? { photos: driveOn, branches: branchRows.filter(b => b.form_open && b.active).map(b => ({ id: b.id, name: b.name, departments: of(b, 'department'), groups: of(b, 'group'), offices: of(b, 'office') })) } : null) }
+export const sendForm = async (code, d) => { const f = { id: uid(), branch_id: d.branch_id, sent_at: iso(new Date()), photo: null, details: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, Array.isArray(v) ? v : String(v)])) }; formRows.push(f); return wait(f) }
+export const sendFormPhoto = async (f, photo) => { f.photo = photo; await wait() }
+export const formPhoto = id => wait(formRows.find(f => f.id === id)?.photo ?? null)
 export const forms = b => wait(formRows.filter(inside(b)))
 export const acceptForm = async (id, existing) => { const f = formRows.find(x => x.id === id), d = { ...f.details, water_baptised: f.details.water_baptised === 'true', holy_ghost_baptised: f.details.holy_ghost_baptised === 'true' }, m = await saveMember(existing, existing ? Object.fromEntries(Object.entries({ ...d, office_asked: d.office_id, office_id: null }).filter(([, v]) => Array.isArray(v) ? v.length : v)) : { address: '', whatsapp: '', occupation: '', marital_status: '', other_names: '', notes: '', ...d, birth_date: d.birth_date || null, department_ids: d.department_ids || [], group_ids: d.group_ids || [], office_id: null, office_asked: d.office_id || null, branch_id: f.branch_id, status: 'active' }); if (f.photo) photos[m.id] = f.photo; await refuseForm(id) }
 export const officesAsked = b => wait(memberRows.filter(inside(b)).filter(m => m.office_asked))

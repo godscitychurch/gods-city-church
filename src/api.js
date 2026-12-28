@@ -55,6 +55,19 @@ export const branches = () => ok(db.from('branches').select('*').order('name'))
 export const addBranch = b => ok(db.from('branches').insert(b).select().single())
 export const changeBranch = (id, change) => ok(db.from('branches').update(change).eq('id', id))
 export const formLink = () => rpc('form_link')
+// Photos in Google Drive. The script needs the address and the publishable key, which are in every copy of the app anyway.
+export const address = { url, key }
+export const driveStatus = () => rpc('drive_status')
+export const driveConnect = async (link, pass) => { await drive({ url: link, pass }); await rpc('drive_connect', { address: link }) }
+// Talks to the script in the church's Google account. Plain text, because Google does not answer a browser that asks first.
+async function drive({ url: link, pass }, photo) {
+  let r
+  try { r = await (await fetch(link, { method: 'POST', body: JSON.stringify({ pass, photo }), cache: 'no-store', credentials: 'omit' })).json() }
+  catch { throw new Error('Google Drive did not answer. Check your internet and try again.') }
+  if (r.error) throw new Error(r.error)
+  return r
+}
+export const driveRestart = () => rpc('drive_restart')
 export const newFormLink = () => rpc('new_form_link')
 // Groups, departments and offices together. "kind" tells them apart.
 export const departments = branch => { const q = db.from('departments').select('id,kind,name,active,branch_id').order('name'); return ok(branch ? q.eq('branch_id', branch) : q) }
@@ -63,8 +76,10 @@ export const changeDepartment = (id, change) => ok(db.from('departments').update
 
 // The members' form, used by people without an account
 export const openForm = form => rpc('open_form', { form })
-export const sendForm = (form, details, photo) => rpc('send_form', { form, details, photo: photo || null })
-export const forms = branch => all(() => within(db.from('member_forms').select('*'), branch).order('sent_at').order('id'))
+// Gives back a pass for the photo, which then goes straight to Google Drive.
+export const sendForm = (form, details) => rpc('send_form', { form, details })
+export const sendFormPhoto = (to, photo) => drive(to, photo)
+export const forms = branch => all(() => within(db.from('member_forms').select('id,branch_id,details,sent_at'), branch).order('sent_at').order('id'))
 export const acceptForm = (form, existing) => rpc('accept_form', { form, existing: existing || null })
 // Offices that members asked for. Only the Administrator can answer.
 export const officesAsked = branch => all(() => within(db.from('members').select('id,branch_id,member_no,surname,first_name,other_names,office_id,office_asked').not('office_asked', 'is', null), branch).order('surname').order('id'))
@@ -84,8 +99,12 @@ export const deleteMember = async id => {
   const gone = await ok(db.from('members').delete().eq('id', id).select('id'))
   if (!gone.length) throw new Error('Only the administrator can delete a member.')
 }
-export const photo = async id => (await ok(db.from('member_photos').select('data').eq('member_id', id).maybeSingle()))?.data
-export const savePhoto = (member_id, data) => ok(db.from('member_photos').upsert({ member_id, data }))
+// Photos live only in Google Drive. Ones already opened are remembered until the app is closed, and never saved on the device.
+const seen = {}
+const fromDrive = async to => !to ? null : to.data || (seen[to.pass.split('.')[1]] ??= (await drive(to)).photo)
+export const photo = async member => fromDrive(await rpc('see_photo', { member }))
+export const formPhoto = async form => fromDrive(await rpc('see_photo', { form }))
+export const savePhoto = async (member, data) => drive(await rpc('add_photo', { member }), data)
 export const people = b => all(() => db.rpc('people', { b }))
 export const staffNames = () => rpc('staff_names')
 

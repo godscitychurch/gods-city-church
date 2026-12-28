@@ -118,8 +118,8 @@ export const PrintHead = ({ children }) => <div className="printhead"><img src={
 export const BranchField = ({ branch, branches, value, onChange, all }) => branch ? null : <Field label="Branch"><Choose value={value} onChange={e => onChange(e.target.value)} blank={all || 'Choose the branch'} required={!all} options={Object.fromEntries(branches.filter(b => b.active).map(b => [b.id, b.name]))} /></Field>
 export const branchName = (branches, id) => branches.find(b => b.id === id)?.name || ''
 
-// Makes a picture small before it is sent, so hundreds of photos stay well inside the free plan.
-export async function shrink(file, size = 360, quality = .82) {
+// Makes a picture small before it is sent, so it goes and comes quickly on a phone.
+export async function shrink(file, size = 480, quality = .82) {
   const img = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error('That file is not a picture the app can read. Try a JPG.') })
   const c = document.createElement('canvas'), side = Math.min(img.width, img.height)
   c.width = c.height = size
