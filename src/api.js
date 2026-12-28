@@ -140,6 +140,10 @@ export const financeSummary = (from_date, to_date, b) => rpc('finance_summary', 
 export const accounts = () => ok(db.from('profiles').select('*').order('created_at', { ascending: false }))
 export const setAccount = (account, a) => rpc('set_account', { account, new_status: a.status, new_role: a.role, new_branch: a.branch_id || null })
 // What each kind of account can do. Rows of { role, area, level, usual }.
+export const kinds = () => rpc('kinds')
+export const addKind = k => rpc('add_kind', { new_name: k.name, works_everywhere: k.every_branch, copy_from: k.from || null })
+export const renameKind = (kind, new_name) => rpc('rename_kind', { kind, new_name })
+export const removeKind = kind => rpc('remove_kind', { kind })
 export const access = () => ok(db.from('role_access').select('role,area,level,usual'))
 export const saveAccess = choices => rpc('set_access', { choices })
 export const activity = branch => ok(within(db.from('activity_log').select('*'), branch).order('id', { ascending: false }).limit(300))

@@ -65,12 +65,13 @@ let postRows = [{ id: uid(), branch_id: HQ, title: 'Department heads’ meeting'
 // What each kind of account can do: overseer, church_admin, attendance. The same usual choices as in the database.
 const accessRows = Object.entries({ attendance: [1, 1, 2], offerings: [1, 2, 0], members: [1, 2, 0], forms: [0, 2, 0], giving: [1, 2, 0], welfare: [1, 2, 0], expenses: [1, 2, 0], cancel: [0, 2, 0], reports: [1, 1, 0], posts: [1, 2, 1], settings: [0, 2, 0], accounts: [1, 0, 0], activity: [1, 1, 0] })
   .flatMap(([area, x]) => ['overseer', 'church_admin', 'attendance'].map((role, i) => ({ role, area, level: x[i], usual: x[i] })))
+let kindRows = [{ id: 'overseer', name: 'General Overseer', every_branch: true, built_in: true }, { id: 'church_admin', name: 'Church Administrator', every_branch: false, built_in: true }, { id: 'attendance', name: 'Attendance recorder', every_branch: false, built_in: true }]
 const levels = role => Object.fromEntries(accessRows.filter(r => r.role === role).map(r => [r.area, r.level]))
 
 // Who is looking
 let who = 'admin', tell = () => {}
 const me = () => profileRows.find(p => p.id === who)
-const boss = () => ['admin', 'overseer'].includes(me().role), sees = r => boss() || r.branch_id === me().branch_id, inside = b => r => sees(r) && (!b || r.branch_id === b)
+const boss = () => me().role === 'admin' || !!kindRows.find(k => k.id === me().role)?.every_branch, sees = r => boss() || r.branch_id === me().branch_id, inside = b => r => sees(r) && (!b || r.branch_id === b)
 const may = (area, level) => mayDo({ role: me().role, access: levels(me().role) }, area, level), need = yes => { if (!yes) throw new Error('Your account does not have access to do this.') }
 const log = (branch_id, action, about) => logRows.unshift({ id: next++, branch_id, at: new Date().toISOString(), who, action, about })
 const wait = async v => { await new Promise(r => setTimeout(r, 60)); return v === undefined ? undefined : copy(v) }
@@ -90,7 +91,7 @@ export const signIn = async () => { throw new Error('This is the preview. Use th
 export const signUp = () => wait()
 export const signOut = () => { who = ''; demo.sync(''); tell(null) }
 export const sendReset = () => wait(), setPassword = () => wait()
-export const myAccess = () => { const p = me(); return wait({ ...p, access: levels(p.role), requested_branch: branchRows.find(b => b.id === p.requested_branch_id)?.name }) }
+export const myAccess = () => { const p = me(); return wait({ ...p, kind: p.role === 'admin' ? 'Administrator' : kindRows.find(k => k.id === p.role)?.name, every_branch: p.role === 'admin' || !!kindRows.find(k => k.id === p.role)?.every_branch, requested_kind: kindRows.find(k => k.id === p.requested_role)?.name, access: levels(p.role), requested_branch: branchRows.find(b => b.id === p.requested_branch_id)?.name }) }
 export const updateMyDetails = (full_name, phone) => { Object.assign(me(), { full_name, phone }); return wait() }
 
 export const signupBranches = () => wait(branchRows.filter(b => b.active))
@@ -172,7 +173,11 @@ export const financeSummary = async (from, to, b) => {
 
 const waiting = () => profileRows.filter(p => p.status === 'pending' && (boss() || p.requested_branch_id === me().branch_id))
 export const accounts = () => wait([...waiting(), ...profileRows.filter(p => p.status !== 'pending' && sees(p))])
-export const access = () => wait(accessRows)
-export const saveAccess = async choices => { for (const r of accessRows) { const to = choices[r.role]?.[r.area] ?? r.level; if (to !== r.level) { r.level = to; log(null, 'changed what accounts can do', `${r.role.replace('_', ' ')}, ${r.area}: ${['no access', 'see only', 'see and enter'][to]}`) } } return wait() }
-export const setAccount = (id, a) => { Object.assign(profileRows.find(p => p.id === id), { ...a, branch_id: a.branch_id || null }); log(a.branch_id || null, 'changed account', `${profileRows.find(p => p.id === id).full_name}: ${a.status}, ${a.role}`); return wait() }
+export const access = () => wait([...accessRows]), kinds = () => wait([...kindRows])
+const nameFree = (name, id) => { if ([{ name: 'Administrator' }, ...kindRows].some(k => k.id !== id && k.name.toLowerCase() === name.trim().toLowerCase())) throw new Error('There is already a kind of account with this name.') }
+export const addKind = async k => { nameFree(k.name); const id = uid(); kindRows.push({ id, name: k.name.trim(), every_branch: k.every_branch, built_in: false }); accessRows.filter(r => r.role === (k.from || 'attendance')).forEach(r => { const level = k.from ? r.level : +(r.area === 'posts'); accessRows.push({ role: id, area: r.area, level, usual: level }) }); log(null, 'created kind of account', k.name); return wait(id) }
+export const renameKind = async (id, name) => { nameFree(name, id); kindRows = kindRows.map(k => k.id === id ? { ...k, name: name.trim() } : k); await wait() }
+export const removeKind = async id => { if (profileRows.some(p => p.role === id && p.status === 'approved')) throw new Error('People still use this kind of account. Give them another kind under Accounts first, or stop their accounts.'); kindRows = kindRows.filter(k => k.id !== id); await wait() }
+export const saveAccess = async choices => { for (const r of accessRows) { const to = choices[r.role]?.[r.area] ?? r.level; if (to !== r.level) { r.level = to; log(null, 'changed what accounts can do', `${kindRows.find(k => k.id === r.role).name}, ${r.area}: ${['no access', 'see only', 'see and enter'][to]}`) } } return wait() }
+export const setAccount = (id, a) => { Object.assign(profileRows.find(p => p.id === id), { ...a, branch_id: a.branch_id || null }); log(a.branch_id || null, 'changed account', `${profileRows.find(p => p.id === id).full_name}: ${a.status}, ${kindRows.find(k => k.id === a.role)?.name || 'Administrator'}`); return wait() }
 export const activity = b => wait([...logRows, ...books.giving.slice(-60).reverse().map(r => ({ id: r.id, branch_id: r.branch_id, at: r.paid_on + 'T10:15:00', who: r.recorded_by, action: 'recorded', about: `giving no. ${r.number}, ${r.kind}, GHS ${r.amount}` }))].filter(l => l.branch_id ? inside(b)(l) : boss() && !b))

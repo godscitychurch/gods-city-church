@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import * as api from '@api'
 import logo from '../assets/logo.png'
-import { CHURCH, ROLES } from '../words.js'
+import { CHURCH, kindNames, kindOf } from '../words.js'
 import { Choose, Field, Password, Problem, Scene, Tabs, useLoad, useSave } from '../ui.jsx'
 
 export const Gate = ({ children, line = 'Members, attendance, giving and welfare in one place.' }) => <div className="gate">
@@ -36,14 +36,14 @@ function Forgot({ done }) {
 }
 
 function Up({ done }) {
-  const places = useLoad(api.signupBranches), [f, setF] = useState({ full_name: '', phone: '', email: '', password: '', role: '', branch_id: '' }), save = useSave()
+  const places = useLoad(async () => { const [branches, kinds] = await Promise.all([api.signupBranches(), api.kinds()]); return { branches, kinds } }), [f, setF] = useState({ full_name: '', phone: '', email: '', password: '', role: '', branch_id: '' }), save = useSave()
   const bind = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) })
-  const { overseer, church_admin, attendance } = ROLES
+  const kinds = places.data?.kinds || []
   return <form onSubmit={e => { e.preventDefault(); save.run(async () => { await api.signUp({ ...f, full_name: f.full_name.trim(), email: f.email.trim() }); done() }) }}>
     <Field label="Full name"><input {...bind('full_name')} autoComplete="name" required minLength={3} /></Field>
     <Field label="Phone number"><input type="tel" {...bind('phone')} autoComplete="tel" required minLength={9} /></Field>
-    <Field label="Kind of account"><Choose {...bind('role')} blank="Choose the kind of account" required options={{ attendance, church_admin, overseer }} /></Field>
-    {f.role !== 'overseer' && <Field label="Your branch" hint={places.error}><Choose {...bind('branch_id')} blank="Choose your branch" required options={Object.fromEntries((places.data || []).map(b => [b.id, b.name]))} /></Field>}
+    <Field label="Kind of account" hint={places.error}><Choose {...bind('role')} blank="Choose the kind of account" required options={kindNames(kinds)} /></Field>
+    {!kindOf(kinds, f.role)?.every_branch && <Field label="Your branch"><Choose {...bind('branch_id')} blank="Choose your branch" required options={Object.fromEntries((places.data?.branches || []).map(b => [b.id, b.name]))} /></Field>}
     <Field label="Email"><input type="email" {...bind('email')} autoComplete="username" required /></Field>
     <Field label="Password" hint="At least 8 characters"><Password {...bind('password')} autoComplete="new-password" required minLength={8} /></Field>
     <Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>{save.busy ? 'Sending…' : 'Request my account'}</button></div>
@@ -60,7 +60,7 @@ export function NewPassword({ onDone }) {
 export function Waiting({ me, again }) {
   const waiting = me.status === 'pending'
   return <Gate><h2>{waiting ? `Thank you, ${me.full_name}` : 'This account is not active'}</h2>
-    {waiting ? <><p>Your account is waiting for approval. You asked for:</p><dl className="facts"><div><dt>Account</dt><dd>{ROLES[me.requested_role]}</dd></div>{me.requested_role !== 'overseer' && me.requested_branch && <div><dt>Branch</dt><dd>{me.requested_branch}</dd></div>}</dl><p>Come back after the administrator or the General Overseer has approved it.</p></>
+    {waiting ? <><p>Your account is waiting for approval. You asked for:</p><dl className="facts"><div><dt>Account</dt><dd>{me.requested_kind}</dd></div>{me.requested_branch && <div><dt>Branch</dt><dd>{me.requested_branch}</dd></div>}</dl><p>Come back after the administrator or the General Overseer has approved it.</p></>
       : <p>Speak to the church administrator if you think this is a mistake.</p>}
     <div className="actions"><button onClick={again}>Check again</button><button className="plain" onClick={api.signOut}>Sign out</button></div></Gate>
 }

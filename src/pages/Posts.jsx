@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import * as api from '@api'
-import { day, today } from '../words.js'
+import { day, leads, today } from '../words.js'
 import { BranchField, Confirm, branchName, Empty, Field, Loading, Problem, useLoad, useSave } from '../ui.jsx'
 
 const blank = { branch_id: '', title: '', body: '', event_on: '', event_time: '' }
 export default function Posts({ me, may, branch, branches }) {
-  const change = may('posts', 2), all = ['admin', 'overseer'].includes(me.role)
+  const change = may('posts', 2), all = leads(me)
   const load = useLoad(() => api.posts(branch?.id)), [f, setF] = useState(null), [del, setDel] = useState(null), save = useSave()
   const bind = k => ({ value: f[k], onChange: e => setF({ ...f, [k]: e.target.value }) })
   return <><div className="top"><h1>Announcements</h1>{change && !f && <button onClick={() => setF(blank)}>Post an announcement</button>}</div>

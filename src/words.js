@@ -1,5 +1,9 @@
 export const CHURCH = 'God’s City Ministry International'
-export const ROLES = { admin: 'Administrator', overseer: 'General Overseer', church_admin: 'Church Administrator', attendance: 'Attendance recorder' }
+// The kinds of account come from the database, because the Administrator can create more. "kinds" is a list of { id, name, every_branch, built_in }.
+const ADMIN = { id: 'admin', name: 'Administrator', every_branch: true, built_in: true }
+export const kindOf = (kinds, id) => id === 'admin' ? ADMIN : kinds.find(k => k.id === id)
+export const kindNames = kinds => Object.fromEntries(kinds.map(k => [k.id, k.name]))
+export const leads = me => !!me.every_branch
 // What the Administrator can choose for each kind of account. The levels an area can have are the keys of its options.
 const SEE = { 0: 'No access', 1: 'See only', 2: 'See and enter' }, YES = { 0: 'No', 2: 'Yes' }, LOOK = { 0: 'No access', 1: 'See' }
 export const AREAS = {
@@ -14,7 +18,7 @@ export const AREAS = {
   reports: ['Financial report', 'All money received, spent and left, with the welfare fund.', LOOK],
   posts: ['Announcements', 'Everyone can read them. Choose who can post and remove them.', { 1: 'Read only', 2: 'Read and post' }],
   settings: ['Branch settings', 'The address and phone on receipts, and the lists of groups, departments and offices.', YES],
-  accounts: ['Accounts', 'Approve, change or stop Church Administrators and attendance recorders.', { 0: 'No access', 1: 'See only', 2: 'See and approve' }],
+  accounts: ['Accounts', 'Approve, change or stop Church Administrators and attendance recorders. Only you deal with the other kinds.', { 0: 'No access', 1: 'See only', 2: 'See and approve' }],
   activity: ['Activity log', 'Who recorded or changed what, with names and amounts.', LOOK],
 }
 // The pages that get a place in the bar at the bottom of a phone, first to last. An account gets the first four it can open.

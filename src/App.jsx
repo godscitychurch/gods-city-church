@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import * as api from '@api'
 import logo from './assets/logo.png'
-import { CHURCH, DOCK, ROLES, knowBranches, mayDo } from './words.js'
+import { CHURCH, DOCK, knowBranches, leads, mayDo } from './words.js'
 import { Problem } from './ui.jsx'
 import { Icon } from './icons.jsx'
 import { Setup, SignIn, NewPassword, Waiting } from './pages/SignIn.jsx'
@@ -17,7 +17,7 @@ import { Accounts, Activity, MyAccount } from './pages/Admin.jsx'
 import { Branches, BranchSettings } from './pages/Branches.jsx'
 import { Forms, Join } from './pages/Forms.jsx'
 
-const anyone = () => true, leader = me => ['admin', 'overseer'].includes(me.role), admin = me => me.role === 'admin', may = (area, level) => me => mayDo(me, area, level)
+const anyone = () => true, admin = me => me.role === 'admin', may = (area, level) => me => mayDo(me, area, level)
 // The last part says who gets the page. The Administrator decides it under "What accounts can do", and the database has the same rules.
 const PAGES = {
   home: ['Home', Home, anyone],
@@ -29,7 +29,7 @@ const PAGES = {
   expenses: ['Expenses', p => <Money key="expenses" book="expenses" {...p} />, may('expenses')],
   reports: ['Financial report', Reports, may('reports')],
   posts: ['Announcements', Posts, anyone],
-  branches: ['Branches', Branches, leader],
+  branches: ['Branches', Branches, leads],
   accounts: ['Accounts', Accounts, may('accounts')],
   access: ['What accounts can do', Access, admin],
   drive: ['Photos in Google Drive', Drive, admin],
@@ -71,7 +71,7 @@ function Shell({ me, reloadMe }) {
   useEffect(() => { const f = () => { if (!document.hidden) reloadMe() }; addEventListener('hashchange', f); document.addEventListener('visibilitychange', f); return () => { removeEventListener('hashchange', f); document.removeEventListener('visibilitychange', f) } }, [reloadMe])
   const reloadBranches = useCallback(async () => { try { const list = await api.branches(); knowBranches(list); setError(''); setBranches(list) } catch (e) { setError(e.message) } }, [])
   useEffect(() => { reloadBranches() }, [reloadBranches])
-  const all = leader(me), branch = branches?.find(b => b.id === (all ? at : me.branch_id)) || null
+  const all = leads(me), branch = branches?.find(b => b.id === (all ? at : me.branch_id)) || null
   const allowed = Object.entries(PAGES).filter(([, p]) => p[2](me)), current = allowed.find(([k]) => k === page) ?? allowed[0], Page = current[1][1]
   const go = k => { location.hash = k }, choose = (id, k) => { setAt(id); scrollTo(0, 0); if (k) go(k) }
   useEffect(() => { if (mayDo(me, 'forms', 2) || mayDo(me, 'accounts', 2)) api.dashboard(branch?.id ?? null).then(d => setBadge({ accounts: d?.pending, forms: (d?.forms || 0) + (d?.offices || 0) }), () => {}) }, [me, page, branch?.id])
@@ -85,7 +85,7 @@ function Shell({ me, reloadMe }) {
       <div className="brand"><img src={logo} alt="" /><span>{CHURCH}</span></div>
       {places ? <label className="where"><span>Showing</span><select value={at} onChange={e => choose(e.target.value)}>{places}</select></label> : <p className="where"><b>{branch?.name}</b></p>}
       <nav>{allowed.map(([k, p]) => <button key={k} aria-current={k === current[0] ? 'page' : undefined} onClick={() => shut(k)}><Icon name={k} /><span className="t">{p[0]}</span>{badge[k] > 0 && <span className="count">{badge[k]} new</span>}</button>)}</nav>
-      <div className="who"><div><b>{me.full_name}</b>{ROLES[me.role]}</div><button onClick={api.signOut}>Sign out</button></div>
+      <div className="who"><div><b>{me.full_name}</b>{me.kind}</div><button onClick={api.signOut}>Sign out</button></div>
     </aside>
     <main>{!branches ? error ? <><Problem>{error}</Problem><button onClick={reloadBranches}>Try again</button></> : <p className="quiet">Opening…</p>
       : <Page key={current[0] + (branch?.id || '') + visit} {...{ me, branch, branches, go, reloadMe, reloadBranches, menuFor }} may={(area, level) => mayDo(me, area, level)} setBranch={choose} />}</main>
