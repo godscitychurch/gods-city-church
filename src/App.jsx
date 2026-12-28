@@ -52,7 +52,7 @@ export default function App() {
 
   let view
   if (!api.configured) view = <Setup />
-  else if (join) view = <Join key={join} code={join} back={user && (() => { location.hash = 'forms' })} />
+  else if (join) view = <Join key={join} code={join} />
   else if (user === undefined) view = <main><p className="quiet">Opening…</p></main>
   else if (!user) view = <SignIn />
   else if (reset) view = <NewPassword onDone={() => setReset(false)} />

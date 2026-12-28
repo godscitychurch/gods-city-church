@@ -32,7 +32,7 @@ function Share({ me, branch, reload }) {
   const take = yes => save.run(async () => { await api.changeBranch(branch.id, { form_open: yes }); reload() })
   if (!code) return <Loading load={load} />
   return <section className="panel share"><PrintHead>Fill in your profile</PrintHead><img src={qr} alt="QR code for the members’ form" /><div><h2>One form for every branch</h2><p>Members choose their own branch on the form. Print the code for the notice board, or send the link on WhatsApp.</p><p className="linkbox">{link}</p>
-    <div className="actions"><button onClick={async () => { try { await navigator.clipboard.writeText(link); setNote('Link copied') } catch { setNote('Press and hold the link to copy it') } }}>Copy the link</button><PrintButton>Print the code</PrintButton><button className="plain" onClick={() => { location.hash = 'join-' + code }}>See the form</button><span className="good">{note}</span></div>
+    <div className="actions"><button onClick={async () => { try { await navigator.clipboard.writeText(link); setNote('Link copied') } catch { setNote('Press and hold the link to copy it') } }}>Copy the link</button><PrintButton>Print the code</PrintButton><button className="plain" onClick={() => { if (api.demo) location.hash = 'join-' + code; else open(link, '_blank') }}>See the form</button><span className="good">{note}</span></div>
     {branch?.active && !branch.form_open && <p className="noprint">{branch.name} is not on the form now, so its members cannot choose it.</p>}
     <div className="actions">{branch?.active && <button className="link" disabled={save.busy} onClick={() => take(!branch.form_open)}>{branch.form_open ? `Take ${branch.name} off the form` : `Put ${branch.name} back on the form`}</button>}{me.role === 'admin' && <button className="link" onClick={() => setRenew(true)}>Make a new link</button>}</div><Problem>{save.error}</Problem></div>
     {renew && <Confirm title="Make a new link" yes="Make a new link" onClose={() => setRenew(false)} onYes={async () => { await api.newFormLink(); await load.reload() }}>The old link and any printed code will stop working in every branch.</Confirm>}</section>
@@ -51,15 +51,15 @@ function Check({ f, people, deps, onClose, onDone }) {
     <Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy} onClick={() => save.run(async () => { if (how === 'old' && !who) throw new Error('Choose the member in the list.'); await api.acceptForm(f.id, how === 'old' ? who : null); onDone() })}>{how === 'old' ? 'Fill in their profile' : 'Add this member'}</button><button className="plain" disabled={save.busy} onClick={() => save.run(async () => { await api.refuseForm(f.id); onDone() })}>Refuse and delete</button></div></Dialog>
 }
 
-// The public page. It opens from the link, needs no account, and never shows anyone else's details.
-export function Join({ code, back }) {
+// The public page. It opens from the link, needs no account, has no way into the app, and never shows anyone else's details.
+export function Join({ code }) {
   const load = useLoad(async () => ({ form: await api.openForm(code) }), [code]), [f, setF] = useState({}), [photo, setPhoto] = useState(null), [sent, setSent] = useState(false), save = useSave(), pic = useSave()
   const bind = k => ({ value: f[k] || '', onChange: e => setF({ ...f, [k]: e.target.value }) }), tick = k => ({ type: 'checkbox', checked: !!f[k], onChange: e => setF({ ...f, [k]: e.target.checked }) })
   const form = load.data?.form, at = f.branch_id ?? form?.chosen ?? (form?.branches.length === 1 ? form.branches[0].id : ''), mine = form?.branches.find(b => b.id === at), line = mine?.name || 'Members’ form'
   if (sent) return <Gate line={line}><h2>Thank you, {f.first_name}</h2><p>Your details have been sent to the church office. You do not need an account, and there is nothing more to do.</p><div><button onClick={() => { setF({ branch_id: at }); setPhoto(null); setSent(false) }}>Fill it for another person</button></div></Gate>
   if (!load.data) return <Gate line={line}><Loading load={load} /></Gate>
   if (!form?.branches.length) return <Gate line={line}><h2>This form is not open</h2><p>The link may be old, or no branch is taking forms now. Ask the church office.</p></Gate>
-  return <Gate line={line}>{back && <div><button className="link" onClick={back}>Back to the app</button></div>}<div><h2>Fill in your profile</h2><p className="quiet">You do not need an account. Only the church office can read what you send.</p></div>
+  return <Gate line={line}><div><h2>Fill in your profile</h2><p className="quiet">You do not need an account. Only the church office can read what you send.</p></div>
     <form onSubmit={e => { e.preventDefault(); save.run(async () => { await api.sendForm(code, { ...f, branch_id: at }, photo); setSent(true); scrollTo(0, 0) }) }}><div className="form">
       <Field label="Your branch" wide><Choose value={at} onChange={e => setF({ ...f, branch_id: e.target.value, group_ids: [], department_ids: [], office_id: '' })} blank="Choose your branch" required options={Object.fromEntries(form.branches.map(b => [b.id, b.name]))} /></Field>
       <Field label="Surname"><input {...bind('surname')} autoComplete="family-name" required maxLength={60} /></Field><Field label="First name"><input {...bind('first_name')} autoComplete="given-name" required maxLength={60} /></Field><Field label="Other names"><input {...bind('other_names')} maxLength={60} /></Field>

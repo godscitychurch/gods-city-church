@@ -2,7 +2,7 @@ import { useState } from 'react'
 import * as api from '@api'
 import logo from '../assets/logo.png'
 import { CHURCH, ROLES } from '../words.js'
-import { Choose, Field, Problem, Scene, Tabs, useLoad, useSave } from '../ui.jsx'
+import { Choose, Field, Password, Problem, Scene, Tabs, useLoad, useSave } from '../ui.jsx'
 
 export const Gate = ({ children, line = 'Members, attendance, giving and welfare in one place.' }) => <div className="gate">
   <div className="art"><img src={logo} alt="" /><h1>{CHURCH}</h1><p>{line}</p><Scene /></div>
@@ -23,7 +23,7 @@ function In({ forgot }) {
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), save = useSave()
   return <form onSubmit={e => { e.preventDefault(); save.run(() => api.signIn(email.trim(), password)) }}>
     <Field label="Email"><input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="username" required /></Field>
-    <Field label="Password"><input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /></Field>
+    <Field label="Password"><Password value={password} onChange={e => setPassword(e.target.value)} autoComplete="current-password" required /></Field>
     <Problem>{save.error}</Problem>
     <div className="actions"><button disabled={save.busy}>{save.busy ? 'Signing in…' : 'Sign in'}</button><button type="button" className="link" onClick={forgot}>Forgot password</button></div></form>
 }
@@ -45,7 +45,7 @@ function Up({ done }) {
     <Field label="Kind of account"><Choose {...bind('role')} blank="Choose the kind of account" required options={{ attendance, church_admin, overseer }} /></Field>
     {f.role !== 'overseer' && <Field label="Your branch" hint={places.error}><Choose {...bind('branch_id')} blank="Choose your branch" required options={Object.fromEntries((places.data || []).map(b => [b.id, b.name]))} /></Field>}
     <Field label="Email"><input type="email" {...bind('email')} autoComplete="username" required /></Field>
-    <Field label="Password" hint="At least 8 characters"><input type="password" {...bind('password')} autoComplete="new-password" required minLength={8} /></Field>
+    <Field label="Password" hint="At least 8 characters"><Password {...bind('password')} autoComplete="new-password" required minLength={8} /></Field>
     <Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>{save.busy ? 'Sending…' : 'Request my account'}</button></div>
   </form>
 }
@@ -53,7 +53,7 @@ function Up({ done }) {
 export function NewPassword({ onDone }) {
   const [password, setPassword] = useState(''), save = useSave()
   return <Gate><form onSubmit={e => { e.preventDefault(); save.run(async () => { await api.setPassword(password); onDone() }) }}><h2>Choose a new password</h2>
-    <Field label="New password" hint="At least 8 characters"><input type="password" value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" required minLength={8} /></Field>
+    <Field label="New password" hint="At least 8 characters"><Password value={password} onChange={e => setPassword(e.target.value)} autoComplete="new-password" required minLength={8} /></Field>
     <Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>Save and continue</button></div></form></Gate>
 }
 

@@ -37,6 +37,11 @@ export const Empty = ({ children }) => <p className="empty">{children}</p>
 export function Field({ label, hint, children, wide }) {
   return <label className={'field' + (wide ? ' wide' : '')}><span>{label}</span>{children}{hint && <small>{hint}</small>}</label>
 }
+// A password box with a button that shows or hides what was typed. It always starts hidden.
+export function Password(p) {
+  const [seen, setSeen] = useState(false)
+  return <span className="password"><input {...p} type={seen ? 'text' : 'password'} autoCapitalize="none" autoCorrect="off" spellCheck={false} /><button type="button" className="link" aria-label={seen ? 'Hide password' : 'Show password'} onClick={() => setSeen(!seen)}>{seen ? 'Hide' : 'Show'}</button></span>
+}
 export const Choose = ({ options, blank, ...p }) => <select {...p}>{blank !== undefined && <option value="">{blank}</option>}{(Array.isArray(options) ? options.map(o => [o, o]) : Object.entries(options)).map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select>
 // Several answers from one list.
 export const ChooseMany = ({ label, value, options, onChange }) => <fieldset className="many wide"><legend>{label}</legend><div>{options.map(o => <label key={o.id} className="check"><input type="checkbox" checked={value.includes(o.id)} onChange={e => onChange(e.target.checked ? [...value, o.id] : value.filter(x => x !== o.id))} />{o.name}</label>)}{!options.length && <span className="quiet">None yet</span>}</div></fieldset>
