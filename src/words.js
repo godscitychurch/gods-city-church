@@ -23,7 +23,7 @@ export const mayDo = (me, area, level = 1) => me.role === 'admin' || (me.access?
 
 // The three lists each branch keeps, and the field of a member that holds the choice.
 export const LISTS = {
-  group: { title: 'Generational groups', one: 'Generational group', field: 'group_id', add: 'Add a group', about: 'Where a member belongs by age, such as the youth or the men.' },
+  group: { title: 'Generational groups', one: 'Generational groups', field: 'group_ids', many: true, add: 'Add a group', about: 'Where a member belongs by age, such as the youth or the men. A member can be in more than one.' },
   department: { title: 'Workers’ departments', one: 'Departments', field: 'department_ids', many: true, add: 'Add a department', about: 'Where a member works in the church, such as the choir or ushering. A member can be in more than one.' },
   office: { title: 'Offices', one: 'Office', field: 'office_id', add: 'Add an office', about: 'The title a member holds. It does not give them an account in this app.' },
 }
