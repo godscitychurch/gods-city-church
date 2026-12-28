@@ -90,8 +90,31 @@ export const search = (people, text) => {
   return people.filter(p => { const s = `${p.name} ${memberNo(p)} ${p.phone || ''}`.toLowerCase(); return words.every(w => s.includes(w)) })
 }
 
-export function Avatar({ member, size = 44, src }) {
-  return src ? <img className="avatar" src={src} alt="" style={{ width: size, height: size }} /> : <span className="avatar" style={{ width: size, height: size, fontSize: size * .38 }} aria-hidden="true">{member.first_name?.[0]}{member.surname?.[0]}</span>
+export function Avatar({ member, size = 44, src, ref }) {
+  return src ? <img ref={ref} className="avatar" src={src} alt="" style={{ width: size, height: size }} /> : <span ref={ref} className="avatar" style={{ width: size, height: size, fontSize: size * .38 }} aria-hidden="true">{member.first_name?.[0]}{member.surname?.[0]}</span>
+}
+
+// Photos for a long list. Each one is asked for when its row comes into view, and four at a time, because Google answers slowly.
+const waiting = []
+let busy = 0
+function nextPhoto() {
+  while (busy < 4 && waiting.length) { busy++; waiting.shift()().finally(() => { busy--; nextPhoto() }) }
+}
+export function MemberPhoto({ member }) {
+  const spot = useRef(null), [src, setSrc] = useState(null), { id } = member
+  useEffect(() => {
+    let here = true
+    const leave = () => { const at = waiting.indexOf(get); if (at >= 0) waiting.splice(at, 1) }
+    const eye = new IntersectionObserver(seen => { leave(); if (seen.at(-1).isIntersecting) { waiting.push(get); nextPhoto() } }, { rootMargin: '150px' })
+    async function get() {
+      eye.disconnect()
+      // Without a photo the initials stay. The member's own page says what went wrong.
+      for (let go = 0; here && go < 2; go++) try { const photo = await api.photo(id); if (here) setSrc(photo); return } catch { /* once more */ }
+    }
+    eye.observe(spot.current)
+    return () => { here = false; eye.disconnect(); leave() }
+  }, [id])
+  return <Avatar ref={spot} member={member} src={src} />
 }
 
 const cell = v => { let s = String(v ?? ''); if (/^[=+\-@\t]/.test(s) && isNaN(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s }

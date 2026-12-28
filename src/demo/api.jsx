@@ -30,7 +30,9 @@ while (memberRows.length < 150) {
 const listed = (m, name) => deps.find(d => d.branch_id === m.branch_id && d.name === name).id
 memberRows.forEach((m, i) => { const age = now.getFullYear() - +m.birth_date.slice(0, 4), man = m.sex === 'male'; m.group_ids = [age < 13 && 'Children’s Ministry', age > 12 && age < 36 && 'Youth Ministry', age > 27 && (man ? 'Men’s Fellowship' : 'Women’s Fellowship')].filter(Boolean).map(x => listed(m, x)); m.office_id = age > 35 && i % 7 === 2 ? listed(m, man ? i % 2 ? 'Pastor' : 'Deacon' : 'Deaconess') : null })
 memberRows.filter(m => m.status === 'active' && !m.office_id).slice(20, 22).forEach((m, i) => { m.office_asked = listed(m, i ? 'Pastor' : m.sex === 'male' ? 'Deacon' : 'Deaconess') })
-const photos = {}, keen = memberRows.map((_, i) => i % 13 === 4 ? .05 : .55 + rnd() * .42), marked = {}, sunday = now.getDay()
+// Drawn faces, so the preview shows where photos appear. Some members have none, as in real life.
+const face = i => { const skin = ['#8d5a3b', '#6f432a', '#a56d48', '#5b3522'][i % 4], back = ['#cfd6ff', '#ffe0c2', '#d6efe0', '#f3d6e6', '#e4e0f7'][i % 5], cloth = ['#1b1f8a', '#e8751a', '#2c7a5b', '#8a2f5c'][(i >> 1) % 4]; return 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="${back}"/><path d="M10 100c0-26 18-34 38-34s38 8 38 34z" fill="${cloth}"/><path d="M40 56h16v14a8 8 0 0 1-16 0z" fill="${skin}"/><circle cx="48" cy="38" r="21" fill="#1d1412"/><ellipse cx="48" cy="43" rx="16" ry="19" fill="${skin}"/></svg>`) }
+const photos = Object.fromEntries([...memberRows].sort((a, b) => fullName(a).localeCompare(fullName(b))).flatMap((m, i) => i % 5 === 3 ? [] : [[m.id, face(i)]])), keen = memberRows.map((_, i) => i % 13 === 4 ? .05 : .55 + rnd() * .42), marked = {}, sunday = now.getDay()
 const serviceRows = [HQ, TEMA, KASOA].flatMap(branch_id => Array.from({ length: 12 }, (_, i) => {
   const id = uid(), mid = i % 4 === 3
   marked[id] = new Set(memberRows.filter((m, k) => m.branch_id === branch_id && m.status !== 'moved' && rnd() < keen[k] * (mid ? .5 : 1)).map(m => m.id))

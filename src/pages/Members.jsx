@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import * as api from '@api'
 import { GIVING, LISTS, SERVICES, STATUSES, WELFARE, day, fullName, inList, memberNo, money, month, today } from '../words.js'
-import { Avatar, BranchField, branchName, shrink, Choose, ChooseMany, Confirm, Dialog, DownloadButton, Empty, Field, Filters, Loading, Problem, search, useLoad, useSave } from '../ui.jsx'
+import { Avatar, BranchField, branchName, shrink, Choose, ChooseMany, Confirm, Dialog, DownloadButton, Empty, Field, Filters, Loading, MemberPhoto, Problem, search, useLoad, useSave } from '../ui.jsx'
 import { readMembers, TEMPLATE } from '../importMembers.js'
 
 const BLANK = { first_name: '', surname: '', other_names: '', sex: '', birth_date: '', phone: '', whatsapp: '', address: '', marital_status: '', occupation: '', group_ids: [], department_ids: [], office_id: '', joined_on: '', water_baptised: false, holy_ghost_baptised: false, status: 'active', emergency_name: '', emergency_phone: '', notes: '' }
@@ -24,7 +24,7 @@ export default function Members({ me, may, branch, branches, go }) {
     <p className="quiet">{found.length} {found.length === 1 ? 'person' : 'people'}</p>
     {!found.length ? <Empty>{list.length ? 'Nobody matches. Try a shorter name or another status.' : `No members yet.${change ? ' Add the first one, bring in your Excel list, or let members fill the form themselves.' : ''}`}</Empty> :
       <table className="stack"><thead><tr><th>Name</th><th>Phone</th><th>Groups</th><th>Departments</th><th>{branch ? 'Joined' : 'Branch'}</th><th>Status</th></tr></thead><tbody>
-        {found.slice(0, show).map(m => <tr key={m.id}><td><button className="person" onClick={() => { setOpen(m.id); scrollTo(0, 0) }}><Avatar member={m} /><span>{m.name}<small className="quiet">{[memberNo(m), listOf(m, 'office')].filter(Boolean).join(', ')}</small></span></button></td><td>{m.phone}</td><td data-phone="hide">{listOf(m, 'group')}</td><td data-phone="hide">{listOf(m, 'department')}</td><td data-phone="hide">{branch ? day(m.joined_on) : branchName(branches, m.branch_id)}</td><td data-phone="hide"><span className={'tag' + (m.status === 'visitor' ? ' warn' : m.status === 'active' ? '' : ' off')}>{STATUSES[m.status]}</span></td></tr>)}
+        {found.slice(0, show).map(m => <tr key={m.id}><td><button className="person" onClick={() => { setOpen(m.id); scrollTo(0, 0) }}><MemberPhoto member={m} /><span>{m.name}<small className="quiet">{[memberNo(m), listOf(m, 'office')].filter(Boolean).join(', ')}</small></span></button></td><td>{m.phone}</td><td data-phone="hide">{listOf(m, 'group')}</td><td data-phone="hide">{listOf(m, 'department')}</td><td data-phone="hide">{branch ? day(m.joined_on) : branchName(branches, m.branch_id)}</td><td data-phone="hide"><span className={'tag' + (m.status === 'visitor' ? ' warn' : m.status === 'active' ? '' : ' off')}>{STATUSES[m.status]}</span></td></tr>)}
       </tbody></table>}
     {found.length > show && <div className="actions"><button className="plain" onClick={() => setShow(show + 100)}>Show more</button></div>}
     {editor}{imp && <Import list={list} branch={branch} branches={branches} onClose={() => setImp(false)} onDone={load.reload} />}</>
