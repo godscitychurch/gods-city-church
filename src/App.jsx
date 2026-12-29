@@ -15,6 +15,7 @@ import Access from './pages/Access.jsx'
 import Drive from './pages/Drive.jsx'
 import { Accounts, Activity, MyAccount } from './pages/Admin.jsx'
 import { Branches, BranchSettings } from './pages/Branches.jsx'
+import { GetApp } from './pages/GetApp.jsx'
 import { Forms, Join } from './pages/Forms.jsx'
 
 const anyone = () => true, admin = me => me.role === 'admin', may = (area, level) => me => mayDo(me, area, level)
@@ -41,8 +42,8 @@ const menuFor = me => Object.values(PAGES).filter(p => p[2](me)).map(p => p[0])
 const pageNow = () => location.hash.slice(1).split('-')[0] || 'home', joinCode = () => location.hash.match(/^#join-(\w+)$/)?.[1] || ''
 
 export default function App() {
-  const [user, setUser] = useState(undefined), [me, setMe] = useState(null), [error, setError] = useState(''), [reset, setReset] = useState(false), [join, setJoin] = useState(joinCode)
-  useEffect(() => { const f = () => setJoin(joinCode()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
+  const [user, setUser] = useState(undefined), [me, setMe] = useState(null), [error, setError] = useState(''), [reset, setReset] = useState(false), [join, setJoin] = useState(joinCode), [get, setGet] = useState(() => pageNow() === 'app')
+  useEffect(() => { const f = () => { setJoin(joinCode()); setGet(pageNow() === 'app') }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => {
     if (!api.configured) return
     return api.onSession((id, recovery) => { setUser(id); if (recovery) setReset(true) })
@@ -55,6 +56,7 @@ export default function App() {
   let view
   if (!api.configured) view = <Setup />
   else if (join) view = <Join key={join} code={join} />
+  else if (get) view = <GetApp />
   else if (user === undefined) view = <main><p className="quiet">Opening…</p></main>
   else if (!user) view = <SignIn />
   else if (reset) view = <NewPassword onDone={() => setReset(false)} />

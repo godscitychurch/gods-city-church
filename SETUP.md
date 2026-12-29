@@ -47,6 +47,14 @@ A free Supabase project goes to sleep after a week without use, and has no backu
 
 "Forgot password" sends an email, so it needs an email sender. In Supabase, open the **SMTP** settings under **Authentication** and add the church's email account. Until then, that link will not work for the account holders.
 
+## 7. The app on phones
+
+The sign-in page has a link, **Get the app on your phone**, with steps for Android and iPhone.
+
+- **Android:** put the file `gods-city.apk` in the `public` folder on GitHub. The page then shows a download button. The APK opens the live app, so it does not need a new version when the app changes. It only works with the web address it was built for.
+- **iPhone:** iPhones cannot install an APK. People open the app in Safari, press Share, and choose **Add to Home Screen**.
+- Keep the Android signing key and its password safe and private, and never put them on GitHub. A new version of the APK must be signed with the same key. `src/android.json` holds only the key's public fingerprint, which is safe to share.
+
 ## Before you put in real names
 
 - Open **Members' forms**. There is one link for the whole church. Print the code for the notice boards or send the link on WhatsApp. Members choose their branch and fill in their own profiles. You can also bring in an Excel list under **Members**.

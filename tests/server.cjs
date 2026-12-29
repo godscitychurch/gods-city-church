@@ -3,7 +3,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), { exec
 const D = path.join(__dirname, '..', process.argv[2] || 'dist'), PORT = +(process.argv[3] || 5190), b = o => Buffer.from(JSON.stringify(o)).toString('base64url')
 const sql = q => execFileSync('psql', ['-h', '/tmp', '-p', '5490', '-U', 'postgres', '-qAt', '-v', 'ON_ERROR_STOP=1', '-c', q]).toString().trim()
 const jwt = sub => { const h = b({ alg: 'HS256', typ: 'JWT' }) + '.' + b({ sub, role: 'authenticated', exp: 4e9 }); return h + '.' + createHmac('sha256', 'x'.repeat(40)).update(h).digest('base64url') }
-const T = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' }, q = s => "'" + String(s).replaceAll("'", "''") + "'"
+const T = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json', '.json': 'application/json', '.apk': 'application/vnd.android.package-archive' }, q = s => "'" + String(s).replaceAll("'", "''") + "'"
 http.createServer((rq, rs) => { const c = []; rq.on('data', x => c.push(x)).on('end', () => {
   const body = Buffer.concat(c), u = new URL(rq.url, 'http://x'), p = u.pathname, J = (o, s = 200) => { rs.writeHead(s, { 'content-type': 'application/json' }); rs.end(JSON.stringify(o)) }
   if (p.startsWith('/auth/')) {

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import * as api from '@api'
 import { day, kindNames, kindOf } from '../words.js'
-import { BranchField, Choose, Dialog, Empty, Field, Loading, Problem, Tabs, branchName, useLoad, useSave } from '../ui.jsx'
+import { BranchField, Choose, Dialog, Empty, Field, Loading, Problem, Tabs, branchName, installed, useLoad, useSave } from '../ui.jsx'
 
 export function Accounts({ me, may, branches, go }) {
   const load = useLoad(async () => { const [list, kinds] = await Promise.all([api.accounts(), api.kinds()]); return { list, kinds } }), [tab, setTab] = useState(null), [open, setOpen] = useState(null)
@@ -39,5 +39,6 @@ export function MyAccount({ me, branch, reloadMe }) {
   const [name, setName] = useState(me.full_name), [phone, setPhone] = useState(me.phone), [ok, setOk] = useState(false), save = useSave()
   return <><div className="top"><h1>My account</h1></div><p>{me.kind}{me.branch_id && branch && `, ${branch.name}`}</p>
     <form className="panel" onSubmit={e => { e.preventDefault(); save.run(async () => { await api.updateMyDetails(name, phone); setOk(true); reloadMe() }) }}><div className="form"><Field label="Full name"><input value={name} onChange={e => { setOk(false); setName(e.target.value) }} required minLength={2} /></Field><Field label="Phone"><input type="tel" value={phone} onChange={e => { setOk(false); setPhone(e.target.value) }} /></Field></div>
-      <Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>Save</button>{ok && <span className="good">Saved</span>}</div></form></>
+      <Problem>{save.error}</Problem><div className="actions"><button disabled={save.busy}>Save</button>{ok && <span className="good">Saved</span>}</div></form>
+    {!installed() && <section><h2>On your phone</h2><p>Put the church app on your phone, so it opens from its own icon.</p><div className="actions"><button className="plain" onClick={() => { location.hash = 'app' }}>Get the app</button></div></section>}</>
 }

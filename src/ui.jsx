@@ -90,6 +90,9 @@ export const search = (people, text) => {
   return people.filter(p => { const s = `${p.name} ${memberNo(p)} ${p.phone || ''}`.toLowerCase(); return words.every(w => s.includes(w)) })
 }
 
+// True when the app was opened from the phone's Home Screen, so there is nothing to install.
+export const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true
+
 export function Avatar({ member, size = 44, src, ref }) {
   return src ? <img ref={ref} className="avatar" src={src} alt="" style={{ width: size, height: size }} /> : <span ref={ref} className="avatar" style={{ width: size, height: size, fontSize: size * .38 }} aria-hidden="true">{member.first_name?.[0]}{member.surname?.[0]}</span>
 }

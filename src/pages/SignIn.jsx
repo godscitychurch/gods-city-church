@@ -2,7 +2,7 @@ import { useState } from 'react'
 import * as api from '@api'
 import logo from '../assets/logo.png'
 import { CHURCH, kindNames, kindOf } from '../words.js'
-import { Choose, Field, Password, Problem, Scene, Tabs, useLoad, useSave } from '../ui.jsx'
+import { Choose, Field, Password, Problem, Scene, Tabs, installed, useLoad, useSave } from '../ui.jsx'
 
 export const Gate = ({ children, line = 'Members, attendance, giving and welfare in one place.' }) => <div className="gate">
   <div className="art"><img src={logo} alt="" /><h1>{CHURCH}</h1><p>{line}</p><Scene /></div>
@@ -16,7 +16,7 @@ export function SignIn() {
     <p>{sent === 'reset' ? 'If that email has an account, a link to choose a new password is on its way.' : 'Thank you. The administrator will check your request and approve it. If you received an email from us, open its link first. After that, sign in here.'}</p>
     <div><button onClick={() => { setSent(''); setTab('in') }}>Go to sign in</button></div></>
     : <><Tabs tabs={{ in: 'Sign in', up: 'Create an account' }} value={tab === 'forgot' ? 'in' : tab} onChange={setTab} />
-      {tab === 'in' && <In forgot={() => setTab('forgot')} />}{tab === 'up' && <Up done={() => setSent('up')} />}{tab === 'forgot' && <Forgot done={() => setSent('reset')} />}</>}</Gate>
+      {tab === 'in' && <In forgot={() => setTab('forgot')} />}{tab === 'up' && <Up done={() => setSent('up')} />}{tab === 'forgot' && <Forgot done={() => setSent('reset')} />}{!installed() && <a className="quiet" href="#app">Get the app on your phone</a>}</>}</Gate>
 }
 
 function In({ forgot }) {
