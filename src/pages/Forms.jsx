@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react'
-import qrcode from 'qrcode-generator'
+import { useState } from 'react'
 import * as api from '@api'
 import { LISTS, day, fullName, inList, memberNo, today } from '../words.js'
-import { Avatar, Choose, ChooseMany, Confirm, Dialog, Empty, Field, Loading, PersonPicker, PrintButton, PrintHead, Problem, branchName, shrink, useLoad, useSave } from '../ui.jsx'
+import { Avatar, Choose, ChooseMany, Confirm, Dialog, Empty, Field, Loading, PersonPicker, Problem, ShareBox, branchName, shrink, useLoad, useSave } from '../ui.jsx'
 import { Gate } from './SignIn.jsx'
 import { MARITAL } from './Members.jsx'
 
@@ -26,16 +25,14 @@ function Offices({ branch, branches, again }) {
 
 // One link for the whole church. Each branch can still stop taking forms, and then it is not on the form's list.
 function Share({ me, branch, reload }) {
-  const load = useLoad(async () => ({ code: await api.formLink() })), [note, setNote] = useState(''), [renew, setRenew] = useState(false), save = useSave(), code = load.data?.code
+  const load = useLoad(async () => ({ code: await api.formLink() })), [renew, setRenew] = useState(false), save = useSave(), code = load.data?.code
   const link = `${api.demo ? 'https://your-church-app.example/' : location.origin + location.pathname}#join-${code}`
-  const qr = useMemo(() => { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createDataURL(6, 12) }, [link])
   const take = yes => save.run(async () => { await api.changeBranch(branch.id, { form_open: yes }); reload() })
   if (!code) return <Loading load={load} />
-  return <section className="panel share"><PrintHead>Fill in your profile</PrintHead><img src={qr} alt="QR code for the members’ form" /><div><h2>One form for every branch</h2><p>Members choose their own branch on the form. Print the code for the notice board, or send the link on WhatsApp.</p><p className="linkbox">{link}</p>
-    <div className="actions"><button onClick={async () => { try { await navigator.clipboard.writeText(link); setNote('Link copied') } catch { setNote('Press and hold the link to copy it') } }}>Copy the link</button><PrintButton>Print the code</PrintButton><button className="plain" onClick={() => { if (api.demo) location.hash = 'join-' + code; else open(link, '_blank') }}>See the form</button><span className="good">{note}</span></div>
+  return <ShareBox link={link} head="Fill in your profile" title="One form for every branch" alt="QR code for the members’ form" see="See the form" onSee={() => { if (api.demo) location.hash = 'join-' + code; else open(link, '_blank') }} below={<>
     {branch?.active && !branch.form_open && <p className="noprint">{branch.name} is not on the form now, so its members cannot choose it.</p>}
-    <div className="actions">{branch?.active && <button className="link" disabled={save.busy} onClick={() => take(!branch.form_open)}>{branch.form_open ? `Take ${branch.name} off the form` : `Put ${branch.name} back on the form`}</button>}{me.role === 'admin' && <button className="link" onClick={() => setRenew(true)}>Make a new link</button>}</div><Problem>{save.error}</Problem></div>
-    {renew && <Confirm title="Make a new link" yes="Make a new link" onClose={() => setRenew(false)} onYes={async () => { await api.newFormLink(); await load.reload() }}>The old link and any printed code will stop working in every branch.</Confirm>}</section>
+    <div className="actions">{branch?.active && <button className="link" disabled={save.busy} onClick={() => take(!branch.form_open)}>{branch.form_open ? `Take ${branch.name} off the form` : `Put ${branch.name} back on the form`}</button>}{me.role === 'admin' && <button className="link" onClick={() => setRenew(true)}>Make a new link</button>}</div><Problem>{save.error}</Problem>
+    {renew && <Confirm title="Make a new link" yes="Make a new link" onClose={() => setRenew(false)} onYes={async () => { await api.newFormLink(); await load.reload() }}>The old link and any printed code will stop working in every branch.</Confirm>}</>}>Members choose their own branch on the form. Print the code for the notice board, or send the link on WhatsApp.</ShareBox>
 }
 
 const digits = s => String(s || '').replace(/\D/g, '').slice(-9), plain = s => String(s || '').toLowerCase().trim()

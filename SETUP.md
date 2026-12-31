@@ -5,7 +5,7 @@ Use new accounts for the church, not the school's: Supabase, GitHub and Cloudfla
 ## 1. The database (Supabase)
 
 1. Sign up at supabase.com and create a new project called `gods-city-church`. Choose a European region, which is near Ghana. Save the database password somewhere safe.
-2. Open **SQL Editor**, then a new query. Paste everything in `database/001_setup.sql` and press **Run**. It must say "Success". Then do the same with `database/002_service_offerings.sql`, and then `database/004_account_choices.sql`. There is no file 003 to run, because 004 replaced it. Then run `database/005_groups_and_offices.sql`, `database/006_more_departments.sql`, `database/007_office_approval.sql`, `database/008_more_groups.sql`, `database/009_one_form_link.sql`, `database/011_photos_only_in_drive.sql` and `database/012_kinds_of_account.sql`, in that order.
+2. Open **SQL Editor**, then a new query. Paste everything in `database/001_setup.sql` and press **Run**. It must say "Success". Then do the same with `database/002_service_offerings.sql`, and then `database/004_account_choices.sql`. There is no file 003 to run, because 004 replaced it. Then run `database/005_groups_and_offices.sql`, `database/006_more_departments.sql`, `database/007_office_approval.sql`, `database/008_more_groups.sql`, `database/009_one_form_link.sql`, `database/011_photos_only_in_drive.sql`, `database/012_kinds_of_account.sql` and `database/013_church_news.sql`, in that order.
 3. In **Authentication**, open the **Email** sign-in provider and turn off **Confirm email**. Supabase's own email service only writes to your project's team, so other people would never get the message. Nobody gets in without your approval, so this is safe.
 4. In the project's settings, find the project's address (URL) and the **publishable** key. You need both in step 2.
 
@@ -54,6 +54,13 @@ The sign-in page has a link, **Get the app on your phone**, with steps for Andro
 - **Android:** put the file `gods-city.apk` in the `public` folder on GitHub. The page then shows a download button. The APK opens the live app, so it does not need a new version when the app changes. It only works with the web address it was built for.
 - **iPhone:** iPhones cannot install an APK. People open the app in Safari, press Share, and choose **Add to Home Screen**.
 - Keep the Android signing key and its password safe and private, and never put them on GitHub. A new version of the APK must be signed with the same key. `src/android.json` holds only the key's public fingerprint, which is safe to share.
+
+## 8. Church news for members
+
+Open **Church news** to write announcements, newsletters and blogs. For each post you choose who can read it: everyone, on the church news page, or only people with an account.
+
+- The church news page is your app's address with `/news` at the end. It needs no account and does not lead to the sign-in page. A phone that came in through that link also opens the installed app on the news. If someone with an account needs the sign-in page on such a phone, they add `/#signin` to the app's address once.
+- Members can comment with only their name. Comments wait on the **Church news** page until someone who can write posts shows or removes them. The Administrator can switch that check off there.
 
 ## Before you put in real names
 

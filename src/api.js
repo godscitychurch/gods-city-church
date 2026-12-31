@@ -86,9 +86,22 @@ export const officesAsked = branch => all(() => within(db.from('members').select
 export const decideOffice = (member, approve) => rpc('decide_office', { member, approve })
 export const refuseForm = id => ok(db.from('member_forms').delete().eq('id', id))
 
+// Church news, for people without an account: only posts marked for members.
+export const churchNews = () => rpc('church_news')
+export const churchPost = async post => /^[0-9a-f-]{36}$/i.test(post) ? rpc('church_post', { post }) : null
+export const addComment = (post, my_name, comment) => rpc('add_comment', { post, my_name, comment })
+// Comments, for accounts that may write posts. The database gives them only the ones they may check.
+export const commentsWaiting = async branch => (await ok(db.from('post_comments').select('id,name,body,created_at,posts(title,branch_id)').eq('shown', false).order('created_at').limit(500))).filter(c => !branch || !c.posts.branch_id || c.posts.branch_id === branch)
+export const commentsOf = post => ok(db.from('post_comments').select('id,name,body,created_at').eq('post_id', post).eq('shown', true).order('created_at').limit(1000))
+export const showComment = id => ok(db.from('post_comments').update({ shown: true }).eq('id', id))
+export const removeComment = id => ok(db.from('post_comments').delete().eq('id', id))
+export const commentsChecked = () => rpc('comments_checked')
+export const setCommentsChecked = yes => rpc('set_comments_checked', { yes })
+
 export const dashboard = b => rpc('dashboard', { b })
 export const posts = branch => ok((branch ? db.from('posts').select('*').or(`branch_id.eq.${branch},branch_id.is.null`) : db.from('posts').select('*')).order('created_at', { ascending: false }).limit(60))
 export const addPost = p => ok(db.from('posts').insert(p))
+export const changePost = async (id, p) => { if (!(await ok(db.from('posts').update(p).eq('id', id).select('id'))).length) throw new Error('Your account does not have access to do this.') }
 export const deletePost = id => ok(db.from('posts').delete().eq('id', id))
 
 // Members

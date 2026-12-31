@@ -16,7 +16,7 @@ export function SignIn() {
     <p>{sent === 'reset' ? 'If that email has an account, a link to choose a new password is on its way.' : 'Thank you. The administrator will check your request and approve it. If you received an email from us, open its link first. After that, sign in here.'}</p>
     <div><button onClick={() => { setSent(''); setTab('in') }}>Go to sign in</button></div></>
     : <><Tabs tabs={{ in: 'Sign in', up: 'Create an account' }} value={tab === 'forgot' ? 'in' : tab} onChange={setTab} />
-      {tab === 'in' && <In forgot={() => setTab('forgot')} />}{tab === 'up' && <Up done={() => setSent('up')} />}{tab === 'forgot' && <Forgot done={() => setSent('reset')} />}{!installed() && <a className="quiet" href="#app">Get the app on your phone</a>}</>}</Gate>
+      {tab === 'in' && <In forgot={() => setTab('forgot')} />}{tab === 'up' && <Up done={() => setSent('up')} />}{tab === 'forgot' && <Forgot done={() => setSent('reset')} />}<div className="also"><a href="#news">Church news</a>{!installed() && <a href="#app">Get the app on your phone</a>}</div></>}</Gate>
 }
 
 function In({ forgot }) {

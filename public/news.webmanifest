@@ -1,0 +1,4 @@
+{ "id": "/news", "name": "God's City church news", "short_name": "Church news", "description": "Announcements, newsletters and blogs from God's City Ministry International.", "lang": "en",
+  "start_url": "/news", "scope": "/", "display": "standalone", "background_color": "#ffffff", "theme_color": "#14148c",
+  "icons": [ { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" }, { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-round-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" } ] }

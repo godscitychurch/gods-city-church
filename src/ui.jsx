@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import qrcode from 'qrcode-generator'
 import * as api from '@api'
 import { Icon } from './icons.jsx'
 import logo from './assets/logo.png'
@@ -88,6 +89,16 @@ export function PersonPicker({ people, value, onChange, label = 'Member', requir
 export const search = (people, text) => {
   const words = text.toLowerCase().split(/\s+/).filter(Boolean)
   return people.filter(p => { const s = `${p.name} ${memberNo(p)} ${p.phone || ''}`.toLowerCase(); return words.every(w => s.includes(w)) })
+}
+
+// The public address of the church news page, or of one post on it.
+export const newsLink = id => (api.demo ? 'https://your-church-app.example' : location.origin) + '/news' + (id && '#' + id)
+
+// A link to share, with its code to print.
+export function ShareBox({ link, head, title, alt, see, onSee, children, below }) {
+  const [note, setNote] = useState(''), qr = useMemo(() => { const q = qrcode(0, 'M'); q.addData(link); q.make(); return q.createDataURL(6, 12) }, [link])
+  return <section className="panel share"><PrintHead>{head}</PrintHead><img src={qr} alt={alt} /><div><h2>{title}</h2><p>{children}</p><p className="linkbox">{link}</p>
+    <div className="actions"><button onClick={async () => { try { await navigator.clipboard.writeText(link); setNote('Link copied') } catch { setNote('Press and hold the link to copy it') } }}>Copy the link</button><PrintButton>Print the code</PrintButton><button className="plain" onClick={onSee}>{see}</button><span className="good">{note}</span></div>{below}</div></section>
 }
 
 // True when the app was opened from the phone's Home Screen, so there is nothing to install.

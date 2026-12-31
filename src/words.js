@@ -16,7 +16,7 @@ export const AREAS = {
   expenses: ['Expenses', 'What the church has spent.', SEE],
   cancel: ['Cancel a money record', 'Only records this account can see. The reason is kept.', YES],
   reports: ['Financial report', 'All money received, spent and left, with the welfare fund.', LOOK],
-  posts: ['Announcements', 'Everyone can read them. Choose who can post and remove them.', { 1: 'Read only', 2: 'Read and post' }],
+  posts: ['Church news', 'Announcements, newsletters and blogs. Choose who can write, change and remove them, also on the page for members, and check the comments.', { 1: 'Read only', 2: 'Read and post' }],
   settings: ['Branch settings', 'The address and phone on receipts, and the lists of groups, departments and offices.', YES],
   accounts: ['Accounts', 'Approve, change or stop Church Administrators and attendance recorders. Only you deal with the other kinds.', { 0: 'No access', 1: 'See only', 2: 'See and approve' }],
   activity: ['Activity log', 'Who recorded or changed what, with names and amounts.', LOOK],
@@ -35,6 +35,7 @@ export const LISTS = {
 // What a member has in one of those lists, as words.
 export const inList = (m, list, all) => [].concat(m[list.field] || []).map(id => all.find(d => d.id === id)?.name).filter(Boolean).sort().join(', ')
 
+export const POSTS = { announcement: { one: 'Announcement', many: 'Announcements' }, newsletter: { one: 'Newsletter', many: 'Newsletters' }, blog: { one: 'Blog', many: 'Blogs' } }
 export const SERVICES = { sunday: 'Sunday service', midweek: 'Midweek service', prayer: 'Prayer meeting', special: 'Special programme' }
 export const GIVING = { tithe: 'Tithe', offering: 'Offering', thanksgiving: 'Thanksgiving', seed: 'Seed', building: 'Building fund', donation: 'Donation', other: 'Other income' }
 export const WELFARE = { contribution: 'Contribution', support: 'Support given' }
